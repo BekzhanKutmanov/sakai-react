@@ -38,7 +38,7 @@ interface LessonResponse {
 }
 
 export default function LessonView({ defaultValue, defaultLessonId }: { defaultValue: boolean; defaultLessonId: string }) {
-    const { setMessage, contextMobileLessons, setContextMobileLessons } = useContext(LayoutContext);
+    const { setMessage } = useContext(LayoutContext);
     const showError = useErrorMessage();
     const { lesson_id } = useParams<{ course_id: string; lesson_id: string }>();
     const { translations } = useLocalization();
@@ -47,7 +47,6 @@ export default function LessonView({ defaultValue, defaultLessonId }: { defaultV
     const media = useMediaQuery('(max-width: 640px)');
 
     const scrollRef = useRef<HTMLDivElement>(null);
-    const prevLessonsRef = useRef<Array<{ id: number; title: string }> | null>(null);
     const prevStepsRef = useRef<mainStepsType[]>([]);
 
     const [lessonInfoState, setLessonInfoState] = useState<{ title: string; documents_count: string; usefullinks_count: string; videos_count: string; from: string; to: string } | null>(null);
@@ -252,7 +251,8 @@ export default function LessonView({ defaultValue, defaultLessonId }: { defaultV
 
     const handleDrop = (e: any, index: number) => {
         const startI = e.dataTransfer.getData('index');
-
+        console.log('t 1');
+        
         if (startI !== index) {
             const newStepsPosition = [];
             if (steps && steps?.length > 0) {
@@ -266,6 +266,7 @@ export default function LessonView({ defaultValue, defaultLessonId }: { defaultV
                 }
             }
             if (newStepsPosition) {
+                console.log('t 2');
                 handleUpdateSequence(newStepsPosition);
             }
         }
