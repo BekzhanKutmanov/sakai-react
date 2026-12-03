@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useContext, useEffect, useRef, useState } from 'react';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
+import { getCoursesListPath } from '@/utils/coursesListPage';
 import { AxiosError } from 'axios';
 import { LayoutContext } from '@/layout/context/layoutcontext';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -42,9 +43,12 @@ export default function LessonView({ defaultValue, defaultLessonId }: { defaultV
     const showError = useErrorMessage();
     const { lesson_id } = useParams<{ course_id: string; lesson_id: string }>();
     const { translations } = useLocalization();
+    const router = useRouter();
 
     const [lessonVarId, setLessonVarId] = useState<string>(defaultValue ? defaultLessonId : lesson_id);
     const media = useMediaQuery('(max-width: 640px)');
+    // Ширина, на которой сайдбар AppMenu скрывается
+    const sidebarHidden = useMediaQuery('(max-width: 991px)');
 
     const scrollRef = useRef<HTMLDivElement>(null);
     const prevStepsRef = useRef<mainStepsType[]>([]);
@@ -276,9 +280,46 @@ export default function LessonView({ defaultValue, defaultLessonId }: { defaultV
     const lessonInfo = (
         <div className="w-full">
             <div className="bg-[var(--titleColor)] relative flex flex-col justify-center items-center w-full text-white p-4 md:p-3 pb-4">
-                <h2 style={{ color: 'white', fontSize: media ? '22px' : '26px', textAlign: 'center' }} className="w-full break-words">
-                    {lessonInfoState?.title ? lessonInfoState?.title : '---'}
-                </h2>
+                {/* На мобильных сайдбар скрыт — даём прямой переход к списку курсов.
+                    Сетка [кнопка | заголовок | пустая колонка той же ширины] держит заголовок по центру. */}
+                <div
+                    style={{
+                        display: 'grid',
+                        gridTemplateColumns: sidebarHidden ? '40px 1fr 40px' : '1fr',
+                        alignItems: 'center',
+                        columnGap: '8px',
+                        width: '100%'
+                    }}
+                >
+                    {sidebarHidden && (
+                        <button
+                            type="button"
+                            onClick={() => router.push(getCoursesListPath())}
+                            aria-label={translations.back}
+                            title={translations.back}
+                            className="hover:bg-white/30 active:scale-95 transition"
+                            style={{
+                                width: '40px',
+                                height: '40px',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                borderRadius: '50%',
+                                border: '1px solid rgba(255,255,255,0.35)',
+                                background: 'rgba(255,255,255,0.15)',
+                                color: 'white',
+                                cursor: 'pointer',
+                                padding: 0
+                            }}
+                        >
+                            <i className="pi pi-arrow-left" style={{ fontSize: '16px' }} />
+                        </button>
+                    )}
+                    <h2 style={{ color: 'white', fontSize: media ? '22px' : '26px', textAlign: 'center', margin: 0 }} className="w-full break-words">
+                        {lessonInfoState?.title ? lessonInfoState?.title : '---'}
+                    </h2>
+                    {sidebarHidden && <span aria-hidden="true" />}
+                </div>
                 {lessonInfoState?.from && lessonInfoState?.to && (
                     <div className="w-full flex justify-center sm:justify-start gap-1 items-center text-[12px]" title={translations.lessonAvailability}>
                         <div className="flex gap-1 items-center p-1 bg-[var(--borderBottomColor)] rounded text-black">

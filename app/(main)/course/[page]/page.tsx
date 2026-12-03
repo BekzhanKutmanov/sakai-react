@@ -37,9 +37,15 @@ import { confirmDialog } from 'primereact/confirmdialog';
 
 import { useLocalization } from '@/layout/context/localizationcontext';
 import { useParams, useRouter } from 'next/navigation';
+import { saveCoursesListPage } from '@/utils/coursesListPage';
 
 export default function Course() {
     const { page } = useParams();
+
+    // Запоминаем текущую страницу пагинации для кнопки «назад к курсам»
+    useEffect(() => {
+        if (typeof page === 'string') saveCoursesListPage(page);
+    }, [page]);
 
     const { translations } = useLocalization();
     const { setMessage, setGlobalLoading, course, setMainCourseId, contextCourseDisplay, setContextCourseDisplay, contextStreamId, setContextStreamId, contextStreamIndex, setContextStreamIndex, setContextEduYear } = useContext(LayoutContext);

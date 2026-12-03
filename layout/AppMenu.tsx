@@ -8,6 +8,7 @@ import { MenuProvider } from './context/menucontext';
 import { AppMenuItem } from '@/types';
 import { useParams, usePathname, useRouter } from 'next/navigation';
 import { getConfirmOptions } from '@/utils/getConfirmOptions';
+import { getCoursesListPath } from '@/utils/coursesListPage';
 import { confirmDialog } from 'primereact/confirmdialog';
 import { addThemes, deleteTheme, fetchCourseInfo, fetchLessonShow, updateTheme } from '@/services/courses';
 import FormModal from '@/app/components/popUp/FormModal';
@@ -176,13 +177,9 @@ const AppMenu = () => {
                       label: `${courseInfo?.title}`,
                       icon: 'pi pi-fw pi-arrow-left',
                       //   to: '/course/'
+                      // Прямой переход к списку курсов (на последнюю открытую страницу пагинации)
                       command: () => {
-                          const path = pathname;
-                          if(path.includes('default')){
-                            router.push('/course/1');
-                          } else {
-                            router.back();
-                          }
+                          router.push(getCoursesListPath());
                       }
                   },
                   {

@@ -361,10 +361,10 @@ const StreamList = React.memo(function StreamList({
                     <div className="mt-[12px] flex justify-end">
                         <Link
                             href={{
-                                pathname:`/students/${courseValue?.id}/${item.connect_id}/${item.stream_id}`,
-                                query: {id_edu_year: eduYearSelected?.id}
+                                pathname: `/students/${courseValue?.id}/${item.connect_id}/${item.stream_id}`,
+                                query: { id_edu_year: eduYearSelected?.id }
                             }}
-                            
+
                             className="inline-flex items-center gap-[6px] px-[12px] py-[6px] rounded-[10px] border border-[var(--mainColor)]/30 text-[var(--mainColor)] text-[0.8125rem] font-semibold transition hover:bg-[var(--mainColor)] hover:text-white"
                         >
                             <i className="pi pi-users text-[0.8125rem]"></i>
@@ -602,23 +602,6 @@ const StreamList = React.memo(function StreamList({
                             )}
                         ></Column>
 
-                        <Column header={translations.languageOfStudy} body={(rowData) => <p key={rowData?.id} className="m-0">{rowData?.language?.name}</p>}></Column>
-
-                        <Column field="title" header={translations.studyYear} body={(rowData) => <p key={rowData?.id} className="m-0 font-semibold">20{rowData?.id_edu_year}</p>}></Column>
-                        <Column field="title" header={translations.period} body={(rowData) => <p key={rowData?.id} className="m-0">{getLocalized(rowData?.period, 'name') || rowData?.period.name_ru}</p>}></Column>
-
-                        <Column field="title" header={translations.semester} body={(rowData) => <p key={rowData?.id} className="m-0">{getLocalized(rowData?.semester, 'name') || rowData?.semester.name_ru}</p>}></Column>
-
-                        <Column
-                            field="title"
-                            header={translations.studyForm}
-                            body={(rowData) => (
-                                <span key={rowData?.id} className="inline-flex items-center px-[8px] py-[2px] rounded-full bg-[var(--greenColor)] text-white text-[0.6875rem] font-semibold whitespace-nowrap">
-                                    {getLocalized(rowData?.edu_form, 'name') || rowData?.edu_form.name_ru}
-                                </span>
-                            )}
-                        ></Column>
-
                         <Column
                             field="title"
                             header={translations.studyType}
@@ -636,6 +619,23 @@ const StreamList = React.memo(function StreamList({
                                 ) : null;
                             }}
                         ></Column>
+
+                        <Column
+                            field="title"
+                            header={translations.studyForm}
+                            body={(rowData) => (
+                                <span key={rowData?.id} className="inline-flex items-center px-[8px] py-[2px] rounded-full bg-[var(--greenColor)] text-white text-[0.6875rem] font-semibold whitespace-nowrap">
+                                    {getLocalized(rowData?.edu_form, 'name') || rowData?.edu_form.name_ru}
+                                </span>
+                            )}
+                        ></Column>
+
+                        <Column field="title" header={translations.semester} body={(rowData) => <p key={rowData?.id} className="m-0">{getLocalized(rowData?.semester, 'name') || rowData?.semester.name_ru}</p>}></Column>
+
+                        <Column header={translations.languageOfStudy} body={(rowData) => <p key={rowData?.id} className="m-0">{rowData?.language?.name}</p>}></Column>
+
+                        <Column field="title" header={translations.studyYear} body={(rowData) => <p key={rowData?.id} className="m-0 font-semibold">20{rowData?.id_edu_year}</p>}></Column>
+                        <Column field="title" header={translations.period} body={(rowData) => <p key={rowData?.id} className="m-0">{getLocalized(rowData?.period, 'name') || rowData?.period.name_ru}</p>}></Column>
 
                         <Column
                             field="title"
