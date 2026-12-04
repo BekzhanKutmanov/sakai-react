@@ -1,0 +1,63 @@
+   Кнопки. Глобальный .p-button (styles/layout/_button.scss) красит фон в mainColor,
+   поэтому outlined / severity из PrimeReact ломаются (текст сливается с фоном).
+   Здесь цвета задаются явно.
+   ===================================================================== */
+.p-button.lv-btn {
+    border-radius: 8px;
+}
+
+.p-button.lv-btn--soft {
+    background: color-mix(in srgb, var(--mainColor) 10%, #fff) !important;
+    border: 1px solid color-mix(in srgb, var(--mainColor) 28%, #fff) !important;
+    color: var(--mainColor) !important;
+}
+
+.p-button.lv-btn--soft:not(:disabled):hover {
+    background: var(--mainColor) !important;
+    border-color: var(--mainColor) !important;
+    color: #fff !important;
+    opacity: 1;
+}
+
+.p-button.lv-btn--danger {
+    background: #fef2f2 !important;
+    border: 1px solid #fecaca !important;
+    color: #ef4444 !important;
+}
+
+.p-button.lv-btn--danger:not(:disabled):hover {
+    background: #ef4444 !important;
+    border-color: #ef4444 !important;
+    color: #fff !important;
+    opacity: 1;
+}
+
+.p-button.lv-btn--neutral {
+    background: #fff !important;
+    border: 1px solid #e5e7eb !important;
+    color: var(--titleColor) !important;
+}
+
+.p-button.lv-btn--neutral:not(:disabled):hover {
+    border-color: var(--mainColor) !important;
+    color: var(--mainColor) !important;
+    opacity: 1;
+}
+
+.p-button.lv-btn--icon-danger {
+    width: 34px;
+    height: 34px;
+    padding: 0 !important;
+    flex-shrink: 0;
+    border-radius: 50% !important;
+    background: transparent !important;
+    border: none !important;
+    color: #94a3b8 !important;
+}
+
+.p-button.lv-btn--icon-danger:not(:disabled):hover {
+    background: #fef2f2 !important;
+    color: #ef4444 !important;
+    opacity: 1;
+}
+

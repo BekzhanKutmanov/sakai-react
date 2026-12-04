@@ -3,7 +3,7 @@ import { Button } from 'primereact/button';
 import { faPlay } from '@fortawesome/free-solid-svg-icons';
 import MyFontAwesome from '../MyFontAwesome';
 import useShortText from '@/hooks/useShortText';
-import {  useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ProgressSpinner } from 'primereact/progressspinner';
 import { confirmDialog } from 'primereact/confirmdialog';
 import useMediaQuery from '@/hooks/useMediaQuery';
@@ -12,6 +12,7 @@ import { useLocalization } from '@/layout/context/localizationcontext';
 import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
 import ReactMarkdown from 'react-markdown';
+import { stepTypeClass } from '@/utils/lessonStepType';
 
 export default function LessonCard({
     status,
@@ -42,21 +43,34 @@ export default function LessonCard({
     videoVisible?: (id: string | null) => void;
     videoShorts?: boolean; // YouTube Shorts — вертикальное превью
     answers?: { id?: number | null; text: string; is_correct: boolean }[];
-    mathDescriptionState?: ()=> boolean;
+    mathDescriptionState?: () => boolean;
 }) {
     const { translations } = useLocalization();
     const shortDoc = useShortText(cardValue?.document || '', 100);
 
-    const shortUrl = useShortText(cardValue?.url ? cardValue?.url : '', 100);
     const [progressSpinner, setProgressSpinner] = useState(false);
+    const spinnerTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
     const media = useMediaQuery('(max-width: 640px)');
 
+    const isDoc = type.typeValue === 'doc';
+    const isPractica = type.typeValue === 'practica';
+    const isLink = type.typeValue === 'link';
+    const isVideo = type.typeValue === 'video';
+
+    // раньше здесь был setInterval без очистки — он копился при каждом клике
     const toggleSpinner = () => {
         setProgressSpinner(true);
-        setInterval(() => {
+        if (spinnerTimer.current) clearTimeout(spinnerTimer.current);
+        spinnerTimer.current = setTimeout(() => {
             setProgressSpinner(false);
         }, 2000);
     };
+
+    useEffect(() => {
+        return () => {
+            if (spinnerTimer.current) clearTimeout(spinnerTimer.current);
+        };
+    }, []);
 
     const toSentPDF = () => {
         toggleSpinner();
@@ -64,18 +78,25 @@ export default function LessonCard({
     };
 
     const lessonCardEvents = () => {
-        if (type.typeValue === 'doc' || type.typeValue === 'practica') {
+        if (isDoc || isPractica) {
             toSentPDF();
-        } else if (type.typeValue === 'link') {
-            // window.location.href = cardValue?.url || '#';
+        } else if (isLink) {
             window.open(cardValue?.url || '#', '_blank');
         }
     };
 
+    const spinner = progressSpinner && <ProgressSpinner style={{ width: '16px', height: '16px', margin: 0 }} strokeWidth="8" fill="white" className="!stroke-green-500" animationDuration=".5s" />;
+
+    const downloadBtn = (
+        <a href={urlForDownload} download target="_blank" rel="noopener noreferrer">
+            <Button icon="pi pi-download" size="small" className="lv-btn lv-btn--soft" aria-label="download" />
+        </a>
+    );
+
     // video preview: обычное видео — 16:9, Shorts — 9:16
-    const videoPreviw = type.typeValue === 'video' && (
+    const videoPreviw = isVideo && (
         <div
-            className={`group relative w-full bg-black shadow-md hover:shadow-xl transition-shadow duration-300 overflow-hidden rounded-2xl cursor-pointer ${videoShorts ? 'max-w-[240px] aspect-[9/16]' : 'max-w-[640px] aspect-video'}`}
+            className={`group relative w-full self-center bg-black shadow-md hover:shadow-xl transition-shadow duration-300 overflow-hidden rounded-2xl cursor-pointer ${videoShorts ? 'max-w-[240px] aspect-[9/16]' : 'max-w-[640px] aspect-video'}`}
             onClick={() => videoVisible?.(type.typeValue)}
         >
             <img
@@ -106,186 +127,135 @@ export default function LessonCard({
         </div>
     );
 
-    const btnLabel = type.typeValue === 'doc' || type.typeValue === 'practica' ? translations.open : type.typeValue === 'link' ? translations.goTo : '';
+    const description = isPractica ? (
+        cardValue?.desctiption && mathDescriptionState ? (
+            !mathDescriptionState() ? (
+                <div className="w-full break-words" dangerouslySetInnerHTML={{ __html: cardValue.desctiption }} />
+            ) : (
+                <div className={'max-w-[300px] sm:max-w-full overflow-hidden text-nowrap text-ellipsis'}>
+                    <ReactMarkdown remarkPlugins={[remarkMath]} rehypePlugins={[rehypeKatex]}>
+                        {cardValue.desctiption}
+                    </ReactMarkdown>
+                </div>
+            )
+        ) : null
+    ) : cardValue?.desctiption && cardValue?.desctiption !== 'null' ? (
+        <div className="w-full break-words">{cardValue.desctiption}</div>
+    ) : null;
+
+    const showDate = status === 'working' && !!lessonDate;
+
+    // кнопки слева: открыть / скачать / перейти
+    const primaryActions =
+        status === 'student' && isDoc ? (
+            <div className="lv-card__footer-group">
+                {spinner}
+                {downloadBtn}
+            </div>
+        ) : isDoc ? (
+            <div className="lv-card__footer-group">
+                <Button onClick={lessonCardEvents} icon="pi pi-eye" size="small" label={!media ? translations.open : undefined} disabled={progressSpinner} />
+                {downloadBtn}
+                {spinner}
+            </div>
+        ) : isPractica && urlForDownload.length > 1 ? (
+            <div className="lv-card__footer-group">{downloadBtn}</div>
+        ) : isLink ? (
+            <div className="lv-card__footer-group">
+                <Button onClick={lessonCardEvents} icon="pi pi-external-link" size="small" label={!media ? translations.goTo : undefined} disabled={progressSpinner} />
+                {spinner}
+            </div>
+        ) : null;
+
+    const editActions = status === 'working' && (
+        <div className="lv-card__footer-group lv-card__footer-group--end">
+            <Button
+                icon={'pi pi-pencil'}
+                label={!media ? translations.edit : ''}
+                size="small"
+                className="lv-btn lv-btn--soft"
+                onClick={() => {
+                    onSelected && onSelected(cardValue.id, cardValue?.type || '');
+                }}
+            />
+            <Button
+                icon={'pi pi-trash'}
+                size="small"
+                className="lv-btn lv-btn--danger"
+                label={!media ? translations.delete : ''}
+                onClick={() => {
+                    const options = getConfirmOptions(Number(cardValue.id), () => onDelete && onDelete(cardValue.id));
+                    confirmDialog(options);
+                }}
+            />
+        </div>
+    );
 
     return (
-        <div className="w-full flex flex-col items-start gap-2">
-            <div
-                className={`${type.typeValue === 'link' && 'relative'} ${type.typeValue !== 'link' && 'overflow-hidden'}
-                ${type.typeValue === 'video' && status === 'working' ? 'min-h-[200px]' : type.typeValue !== 'video' && status === 'working' ? 'min-h-[160px]' : ''}
-                ${status === 'student' && type.typeValue !== 'video' ? 'min-h-[160px]' : status === 'student' && type.typeValue === 'video' ? 'min-h-[200px]' : ''}
-
-                ${type.typeValue === 'video' ? 'w-full' : 'w-full'} flex flex-col justify-evenly lesson-card-border rounded p-2
-
-                `}
-                style={{ backgroundColor: cardBg }}
-            >
-                <div className={`flex flex-col items-center ${type.typeValue !== 'video' ? 'gap-3' : 'gap-1'}`}>
-                    <div className="w-full flex flex-col gap-1 justify-center rounded-2xl p-2">
-                        {/* <div className=''>{!cardValue.photo && <img className="cover" src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSweN5K2yaBwZpz5W9CxY9S41DI-2LawmjzYw&s" alt="" />}</div> */}
-                        <div className={`flex justify-center gap-1 items-center flex-col`}>
-                            {cardValue.score ? (
-                                <div className="w-full flex justify-between items-center">
-                                    <div>
-                                        <div className="flex items-center justify-start gap-1">
-                                            <span className="text-[var(--mainColor)] sm:text-lg">{translations.score}: </span>
-                                            <b className="text-[16px] sm:text-[18px]">{`${cardValue.score}`}</b>
-                                        </div>
-                                    </div>
-                                    {status === 'working' && lessonDate && (
-                                        <div className={`bg-white p-2 flex gap-1 items-center justify-center min-w-[120px] max-h-[25px]`}>
-                                            <i className={`pi pi-calendar text-[var(--mainColor)]`}></i>
-                                            <span className="text-[12px]">{lessonDate}</span>
-                                        </div>
-                                    )}
-                                </div>
-                             ) : (
-                                ''
+        <div className={`lv-card ${stepTypeClass(type.typeValue)}`}>
+            {/* header */}
+            <div className="lv-card__head">
+                <div className="lv-card__titles">
+                    <div className="lv-card__title">{cardValue?.title}</div>
+                    {(showDate || !!cardValue.score) && (
+                        <div className="lv-card__meta">
+                            {!!cardValue.score && (
+                                <span className="lv-score">
+                                    <i className="pi pi-star-fill text-[11px]"></i>
+                                    {translations.score}: <b>{cardValue.score}</b>
+                                </span>
                             )}
-                            <div className="w-full flex justify-between sm:items-start flex-col gap-1 sm:flex-row">
-                                <b className={`flex items-center justify-start text-[16px] sm:text-[18px] mt-1 break-words ${type.typeValue === 'practica' && 'shadow-[0_2px_1px_0px_rgba(0,0,0,0.1)]'}`}>{cardValue?.title}</b>
-                                {!cardValue.score && status === 'working' && lessonDate && (
-                                    <div className={`bg-white p-2 flex gap-1 items-center justify-center min-w-[120px] max-h-[25px]`}>
-                                        <i className={`pi pi-calendar text-[var(--mainColor)]`}></i>
-                                        <span className="text-[12px]">{lessonDate}</span>
-                                    </div>
-                                )}
-                            </div>
-                        </div>
-
-                        {type.typeValue !== 'practica' && <div className="flex items-start  text-[15px] sm:text-[17px]">{shortDoc}</div>}
-
-                        {type.typeValue === 'practica' && cardValue.url ? (
-                            <div className="flex sm:items-center  gap-2 flex-col sm:flex-row">
-                                <Link href={cardValue?.url} target="_blank" className="underline">
-                                    {translations.linkLabel}:
-                                </Link>
-                                <span className="flex max-w-[500px] break-words">{cardValue?.url}</span>
-                            </div>
-                        ) : (
-                            type.typeValue === 'link' && (
-                                <div className={''}>
-                                    <Link href={cardValue?.url ? cardValue?.url : '#'} target="_blank" className="flex max-w-[300px] sm:max-w-[700px] break-all overflow-hidden text-ellipsis">
-                                        {cardValue?.url}
-                                    </Link>
-                                </div>
-                            )
-                        )}
-                        {answers && (
-                            <div className="w-full flex flex-col gap-1">
-                                {answers.map((item) => {
-                                    return (
-                                        <div key={item.id}>
-                                            <label className="custom-radio opacity-[60%]">
-                                                <input disabled type="radio" name="radio" checked={item.is_correct} />
-                                                <span className="radio-mark min-w-[18px]"></span>
-                                                <span>{item.text}</span>
-                                            </label>
-                                        </div>
-                                    );
-                                })}
-                            </div>
-                        )}
-                        <div className={`flex items-center text-sm w-full break-words`}>
-                            {type.typeValue === 'practica'
-                                ? cardValue?.desctiption && mathDescriptionState ? !mathDescriptionState() ? <div className="w-full break-words" dangerouslySetInnerHTML={{ __html: cardValue.desctiption }} /> :
-                                        <div className={'max-w-[300px] sm:max-w-full overflow-hidden text-nowrap text-ellipsis'}>
-                                            <ReactMarkdown remarkPlugins={[remarkMath]} rehypePlugins={[rehypeKatex]}>
-                                                {cardValue.desctiption}
-                                            </ReactMarkdown>
-                                        </div>
-                                    : ''
-                                : cardValue?.desctiption && cardValue?.desctiption !== 'null' && <div className="w-full break-words">{cardValue.desctiption}</div>}
-                        </div>
-                    </div>
-
-                    {/* video preview */}
-                    {videoPreviw}
-
-                    {/* button */}
-                    {
-                        <>
-                            {status === 'student' && type.typeValue === 'doc' ? (
-                                <div className="flex gap-1 items-center">
-                                    <div className="flex gap-1 items-center">{progressSpinner && <ProgressSpinner style={{ width: '15px', height: '15px' }} strokeWidth="8" fill="white" className="!stroke-green-500" animationDuration=".5s" />}</div>
-                                    <a href={urlForDownload} download target="_blank" rel="noopener noreferrer">
-                                        {' '}
-                                        <Button icon="pi pi-file-arrow-up" />
-                                    </a>
-                                </div>
-                            ) : (
-                                <div className="flex justify-center items-center gap-2 sm:gap-2 sm:flex-row">
-                                    {type.typeValue === 'doc' && (
-                                        <div className="flex gap-1 items-center">
-                                            <div className="flex gap-1 items-center">
-                                                <Button
-                                                    onClick={lessonCardEvents}
-                                                    className={`w-full ${btnLabel === translations.open ? 'flex justify-center pi pi-eye h-[31px] sm:h-[38px]' : ''}`}
-                                                    label={btnLabel !== translations.open ? btnLabel : ' '}
-                                                    disabled={progressSpinner === true ? true : false}
-                                                />
-                                                {progressSpinner && <ProgressSpinner style={{ width: '15px', height: '15px' }} strokeWidth="8" fill="white" className="!stroke-green-500" animationDuration=".5s" />}
-                                            </div>
-                                            <a href={urlForDownload} download target="_blank" rel="noopener noreferrer">
-                                                {' '}
-                                                <Button icon="pi pi-file-arrow-up" />
-                                            </a>
-                                        </div>
-                                    )}
-                                    {type.typeValue === 'practica' && urlForDownload.length > 1 && (
-                                        <div className="flex gap-1 items-center">
-                                            <a href={urlForDownload} download target="_blank" rel="noopener noreferrer">
-                                                {' '}
-                                                <Button icon="pi pi-file-arrow-up" />
-                                            </a>
-                                        </div>
-                                    )}
-                                    {type.typeValue === 'link' && (
-                                        <div className="flex gap-1 items-center">
-                                                <Button
-                                                    onClick={lessonCardEvents}
-                                                    className={`w-full ${btnLabel === translations.open ? 'flex pi pi-eye h-[31px] sm:h-[38px]' : btnLabel === translations.goTo ? 'flex pi pi-link h-[31px] sm:h-[38px]' : ' '}`}
-                                                    label={btnLabel !== translations.open && btnLabel !== translations.goTo ? btnLabel : ' '}
-                                                    disabled={progressSpinner === true ? true : false}
-                                                />
-                                            {progressSpinner && <ProgressSpinner style={{ width: '15px', height: '15px' }} strokeWidth="8" fill="white" className="!stroke-green-500" animationDuration=".5s" />}
-                                        </div>
-                                    )}
-                                    {status === 'working' && (
-                                        <div className="flex items-center">
-                                            <div className="flex gap-2 items-center">
-                                                {/* {type.typeValue === 'forum' && (
-                                                    <Link href={`/students/forum/${cardValue?.id}`}>
-                                                        <Button icon={'pi pi-comments'} />
-                                                    </Link>
-                                                )} */}
-                                                <Button
-                                                    icon={'pi pi-pencil'}
-                                                    label={!media ? translations.edit : ''}
-                                                    size="small"
-                                                    onClick={() => {
-                                                        onSelected && onSelected(cardValue.id, cardValue?.type || '');
-                                                    }}
-                                                />
-                                                <Button
-                                                    className="trash-button"
-                                                    icon={'pi pi-trash'}
-                                                    size="small"
-                                                    label={!media ? translations.delete : ''}
-                                                    onClick={() => {
-                                                        const options = getConfirmOptions(Number(cardValue.id), () => onDelete && onDelete(cardValue.id));
-                                                        confirmDialog(options)
-                                                    }}
-                                                />
-                                            </div>
-                                        </div>
-                                    )}
-                                </div>
+                            {showDate && (
+                                <span className="lv-pill">
+                                    <i className="pi pi-calendar"></i>
+                                    {lessonDate}
+                                </span>
                             )}
-                        </>
-                    }
+                        </div>
+                    )}
                 </div>
             </div>
+
+            {/* body */}
+            {!isPractica && shortDoc && <div className="lv-card__text">{shortDoc}</div>}
+
+            {isPractica && cardValue.url ? (
+                <Link href={cardValue?.url} target="_blank" className="lv-card__link self-start">
+                    <i className="pi pi-link"></i>
+                    <span>{cardValue?.url}</span>
+                </Link>
+            ) : (
+                isLink && (
+                    <Link href={cardValue?.url ? cardValue?.url : '#'} target="_blank" className="lv-card__link self-start">
+                        <i className="pi pi-external-link"></i>
+                        <span>{cardValue?.url}</span>
+                    </Link>
+                )
+            )}
+
+            {answers && (
+                <div className="lv-answers">
+                    {answers.map((item, idx) => (
+                        <div key={item.id ?? idx} className={`lv-answer ${item.is_correct ? 'is-correct' : ''}`}>
+                            <i className={item.is_correct ? 'pi pi-check-circle' : 'pi pi-circle'}></i>
+                            <span className="break-words">{item.text}</span>
+                        </div>
+                    ))}
+                </div>
+            )}
+
+            {description && <div className="lv-card__text text-sm">{description}</div>}
+
+            {/* video preview */}
+            {videoPreviw}
+
+            {/* actions */}
+            {(primaryActions || editActions) && (
+                <div className="lv-card__footer">
+                    {primaryActions}
+                    {editActions}
+                </div>
+            )}
         </div>
     );
 }

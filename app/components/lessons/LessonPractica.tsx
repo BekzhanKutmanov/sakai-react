@@ -280,8 +280,8 @@ export default function LessonPractica({ element, content, fetchPropElement, fet
                         </div>
                     </div>
                 ) : (
-                    <div className="w-full flex flex-col justify-center gap-2">
-                        <div className="flex gap-1 items-center">
+                    <div className="lv-form">
+                        <div className="flex gap-2 items-start">
                             <div className="w-full">
                                 <div className="w-full flex gap-1 items-center">
                                     <InputText
@@ -295,41 +295,41 @@ export default function LessonPractica({ element, content, fetchPropElement, fet
                                         }}
                                     />
                                 </div>
-                                <b style={{ color: 'red', fontSize: '12px' }}>{errors.title?.message}</b>
+                                <b className="lv-error">{errors.title?.message}</b>
                             </div>
                             <div className="flex flex-col">
                                 <InputText
                                     type="number"
-                                    id="title"
+                                    id="practica-score"
                                     placeholder={translations.score}
-                                    // value={String(docValue?.score)}
-                                    className="w-[50px] sm:w-[70px] h-auto"
+                                    title={translations.score}
+                                    value={docValue?.score ? String(docValue.score) : ""}
+                                    className="w-[64px] sm:w-[84px] h-auto text-center"
                                     onChange={(e) => {
                                         setDocValue((prev) => prev && { ...prev, score: Number(e.target.value) });
                                         setValue('title', e.target.value, { shouldValidate: true });
                                     }}
                                 />
-                                <b style={{ color: 'red', fontSize: '12px' }}>{errors.title?.message}</b>
                             </div>
-                            <div
+                            <button
+                                type="button"
+                                title="LaTeX"
                                 onClick={() => {
                                     if (descriptionTypeState === 'text') setDescriptionTypeState('math');
                                     if (descriptionTypeState === 'math') setDescriptionTypeState('text');
                                 }}
-                                className={'flex items-center'}
+                                className={`flex items-center justify-center shrink-0 w-[42px] h-[42px] sm:w-[46px] sm:h-[46px] rounded-[10px] border transition cursor-pointer ${
+                                    descriptionTypeState === 'math' ? 'text-white bg-[var(--amberColor)] border-[var(--amberColor)]' : 'bg-white border-[var(--borderBottomColor)] text-[var(--titleColor)] hover:border-[var(--amberColor)] hover:text-[var(--amberColor)]'
+                                }`}
                             >
-                                <MyFontAwesome
-                                    icon={faSquareRootVariable}
-                                    className={`cursor-pointer p-[10px] sm:p-3 border border-[var(--borderBottomColor)] rounded hover:opacity-50 transition ${descriptionTypeState === 'math' ? 'text-white bg-[var(--amberColor)]' : ''} `}
-                                />
-                            </div>
+                                <MyFontAwesome icon={faSquareRootVariable} />
+                            </button>
                         </div>
                         <div>
                             {descriptionTypeState === 'math' ? (
                                 <TeacherEditor
                                     state={true}
                                     onSave={(text: string) => {
-                                        console.log(text);
                                         setDocValue((prev) => ({ ...prev, description: text }));
                                         handleAddPracica(text);
                                     }}
@@ -349,13 +349,12 @@ export default function LessonPractica({ element, content, fetchPropElement, fet
                             ) : (
                             ''
                             )}
-                            <b style={{ color: 'red', fontSize: '12px' }}>{errors.title?.message}</b>
                         </div>
                         {additional.doc && (
                             <input
                                 type="file"
                                 accept="application/pdf"
-                                className="border rounded p-1"
+                                className="lv-file"
                                 onChange={(e) => {
                                     const file = e.target.files?.[0];
                                     if (file) {
@@ -380,29 +379,30 @@ export default function LessonPractica({ element, content, fetchPropElement, fet
                                         setValue('usefulLinkNotReq', e.target.value, { shouldValidate: true });
                                     }}
                                 />
-                                <b style={{ color: 'red', fontSize: '12px' }}>{errors.usefulLinkNotReq?.message}</b>
+                                <b className="lv-error">{errors.usefulLinkNotReq?.message}</b>
                             </div>
                         )}
 
-                        <div className="flex relative">
-                            {/* <Button disabled={!!errors.title || !docValue.file} label="Сохранить" onClick={handleAddDoc} /> */}
-                            <div className="absolute">
-                                <span className="cursor-pointer ml-1 text-[13px] sm:text-sm text-[var(--mainColor)]" onClick={() => setAdditional((prev) => ({ ...prev, doc: !prev.doc }))}>
-                                    {translations.addAdditionally} {additional.doc ? '-' : '+'}
-                                </span>
-                            </div>
-                            {
-                                descriptionTypeState === 'text' ? <div className="w-full flex gap-1 justify-center items-center mt-4 sm:m-0">
+                        <div className="lv-form-actions">
+                            <button type="button" className="lv-more-toggle" onClick={() => setAdditional((prev) => ({ ...prev, doc: !prev.doc }))}>
+                                <i className={`pi ${additional.doc ? 'pi-minus' : 'pi-plus'}`}></i>
+                                {translations.addAdditionally}
+                            </button>
+                            {descriptionTypeState === 'text' ? (
+                                <div className="lv-form-actions__save">
+                                    {progressSpinner && <ProgressSpinner style={{ width: '18px', height: '18px', margin: 0 }} strokeWidth="8" fill="white" className="!stroke-green-500" animationDuration=".5s" />}
                                     <Button
                                         label={translations.save}
+                                        icon="pi pi-check"
                                         disabled={progressSpinner || !docValue.title.length || !!errors.title || !docValue.description.length || !docValue.score}
                                         onClick={() => {
                                             handleAddPracica(null);
                                         }}
                                     />
-                                    {progressSpinner && <ProgressSpinner style={{ width: '15px', height: '15px' }} strokeWidth="8" fill="white" className="!stroke-green-500" animationDuration=".5s" />}
-                                </div> : ''
-                            }
+                                </div>
+                            ) : (
+                                ''
+                            )}
                         </div>
                     </div>
                 )}
@@ -505,7 +505,6 @@ export default function LessonPractica({ element, content, fetchPropElement, fet
                                         <TeacherEditor
                                             state={false}
                                             onSave={(text: string) => {
-                                                console.log(text);
                                                 setEditingLesson((prev) => ({ ...prev, description: text }));
                                             }}
                                             defaultValueProp={editingLesson.description}
@@ -528,7 +527,7 @@ export default function LessonPractica({ element, content, fetchPropElement, fet
                                     <input
                                         type="file"
                                         accept="application/pdf"
-                                        className="w-full border rounded p-1"
+                                        className="lv-file"
                                         onChange={(e) => {
                                             const file = e.target.files?.[0];
                                             if (file) {

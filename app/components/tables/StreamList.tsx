@@ -560,7 +560,7 @@ const StreamList = React.memo(function StreamList({
                         loading={skeleton}
                         dataKey="stream_id"
                         emptyMessage={translations.noData}
-                        key={JSON.stringify(pendingChanges)}
+                        key={JSON.stringify(pendingChanges)}    
                         expandedRows={expandedRows}
                         onRowToggle={(e: any) => setExpandedRows(e.data)}
                         rowExpansionTemplate={rowExpansionTemplate}

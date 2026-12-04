@@ -10,6 +10,7 @@ import { Button } from 'primereact/button';
 import { ProgressSpinner } from 'primereact/progressspinner';
 import { useContext, useState } from 'react';
 import { useLocalization } from '@/layout/context/localizationcontext';
+import { stepTypeClass } from '@/utils/lessonStepType';
 
 export default function StudentInfoCard({
     type,
@@ -152,8 +153,8 @@ export default function StudentInfoCard({
         <div className="w-full flex items-end py-1 flex-col sm:flex-row">
             <div className="w-full flex flex-col sm:flex-row gap-1">
                 <div className="w-full flex items-center gap-2">
-                    <div className="p-2 bg-[var(--mainColor)] shadow-xl min-w-[40px] min-h-[40px] w-[40px] h-[40px] flex justify-center items-center rounded">
-                        <i className={`${icon} text-white`}></i>
+                    <div className={`lv-step-icon ${stepTypeClass(type)}`}>
+                        <i className={icon}></i>
                     </div>
                     <Link
                         onClick={() => setContextLastSubjectPageVisit(subjectId)}
@@ -172,8 +173,8 @@ export default function StudentInfoCard({
     const linkCard = (
         <div className="w-full py-1 flex items-center flex-col sm:flex-row">
             <div className="w-full flex sm:flex-row gap-2">
-                <div className="p-2 bg-[var(--greenColor)] shadow-xl min-w-[40px] min-h-[40px] w-[40px] h-[40px] flex justify-center items-center rounded">
-                    <i className={`${icon} text-white`}></i>
+                <div className={`lv-step-icon ${stepTypeClass(type)}`}>
+                    <i className={icon}></i>
                 </div>
                 <div className="flex flex-col justify-center gap-1 max-w-[800px] break-words">
                     <Link
@@ -193,8 +194,8 @@ export default function StudentInfoCard({
     const videoCard = (
         <div className="w-full flex items-center flex-col sm:flex-row py-1">
             <div className="w-full flex items-center gap-2">
-                <div className="p-2 bg-[var(--amberColor)] shadow-xl min-w-[40px] min-h-[40px] w-[40px] h-[40px] flex justify-center items-center rounded">
-                    <i className={`${icon} text-white`}></i>
+                <div className={`lv-step-icon ${stepTypeClass(type)}`}>
+                    <i className={icon}></i>
                 </div>
                 <div className="flex flex-col justify-center gap-1 max-w-[800px] text-wrap break-all">
                     <Link
@@ -214,8 +215,8 @@ export default function StudentInfoCard({
     const testCard = (
         <div className="w-full flex sm:items-center flex-col sm:flex-row py-1">
             <div className="w-1/2 flex items-center gap-2">
-                <div className="p-2 bg-[#c38598] shadow-xl min-w-[40px] min-h-[40px] w-[40px] h-[40px] flex justify-center items-center rounded">
-                    <i className={`${icon} text-white`}></i>
+                <div className={`lv-step-icon ${stepTypeClass(type)}`}>
+                    <i className={icon}></i>
                 </div>
                 <div className="flex flex-col justify-center gap-1 max-w-[800px] text-wrap break-all">
                     <Link
@@ -243,8 +244,8 @@ export default function StudentInfoCard({
     const practicaCard = (
         <div className="w-full flex sm:items-center flex-col sm:flex-row py-1">
             <div className="sm:w-1/2 flex items-center gap-2">
-                <div className="p-2 bg-[var(--yellowColor)] shadow-xl min-w-[40px] min-h-[40px] w-[40px] h-[40px] flex justify-center items-center rounded">
-                    <i className={`${icon} text-white`}></i>
+                <div className={`lv-step-icon ${stepTypeClass(type)}`}>
+                    <i className={icon}></i>
                 </div>
                 <Link
                     onClick={() => setContextLastSubjectPageVisit(subjectId)}
@@ -270,8 +271,8 @@ export default function StudentInfoCard({
     const forumCard = (
         <div className="w-full flex items-center flex-col sm:flex-row py-1">
             <div className="w-full flex items-center gap-2">
-                <div className="p-2 bg-[#6099a8] shadow-xl min-w-[40px] min-h-[40px] w-[40px] h-[40px] flex justify-center items-center rounded">
-                    <i className={`${icon} text-white`}></i>
+                <div className={`lv-step-icon ${stepTypeClass(type)}`}>
+                    <i className={icon}></i>
                 </div>
                 <div className="flex flex-col justify-center gap-1 max-w-[1000px]">
                     <Link onClick={()=> {
@@ -323,8 +324,8 @@ export default function StudentInfoCard({
 
     const mobileCard = meta && (
         <div className="flex items-center gap-[10px] w-full min-w-0">
-            <span className="shrink-0 w-[34px] h-[34px] rounded-[10px] flex items-center justify-center text-white" style={{ background: meta.color }}>
-                <i className={`${icon} text-[0.875rem]`}></i>
+            <span className={`lv-step-icon lv-step-icon--sm ${stepTypeClass(type)}`}>
+                <i className={icon}></i>
             </span>
             <div className="flex flex-col gap-[3px] min-w-0 flex-1">
                 <Link

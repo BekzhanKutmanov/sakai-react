@@ -184,20 +184,23 @@ export default function LessonLink({ element, content, fetchPropElement, clearPr
                         </div>
                     </div>
                 ) : (
-                    <div className="w-full flex flex-col justify-center gap-2">
-                        <div className="w-full flex flex-col items-center">
-                            <InputText
-                                id="usefulLink"
-                                type="url"
-                                placeholder={translations.linkLabel}
-                                value={linkValue.url}
-                                className="w-full"
-                                onChange={(e) => {
-                                    setLinkValue((prev) => ({ ...prev, url: e.target.value }));
-                                    setValue('usefulLink', e.target.value, { shouldValidate: true });
-                                }}
-                            />
-                            <b style={{ color: 'red', fontSize: '12px' }}>{errors.usefulLink?.message}</b>
+                    <div className="lv-form">
+                        <div className="w-full flex flex-col">
+                            <span className="p-input-icon-left w-full">
+                                <i className="pi pi-link" />
+                                <InputText
+                                    id="usefulLink"
+                                    type="url"
+                                    placeholder={translations.linkLabel}
+                                    value={linkValue.url}
+                                    className="w-full"
+                                    onChange={(e) => {
+                                        setLinkValue((prev) => ({ ...prev, url: e.target.value }));
+                                        setValue('usefulLink', e.target.value, { shouldValidate: true });
+                                    }}
+                                />
+                            </span>
+                            <b className="lv-error">{errors.usefulLink?.message}</b>
                         </div>
                         <div>
                             <InputText
@@ -211,20 +214,18 @@ export default function LessonLink({ element, content, fetchPropElement, clearPr
                                     setValue('title', e.target.value, { shouldValidate: true });
                                 }}
                             />
-                            <b style={{ color: 'red', fontSize: '12px' }}>{errors.title?.message}</b>
+                            <b className="lv-error">{errors.title?.message}</b>
                         </div>
                         {additional.link && <InputText placeholder={translations.description} value={linkValue.description} onChange={(e) => setLinkValue((prev) => ({ ...prev, description: e.target.value }))} className="w-full" />}
 
-                        <div className="flex relative">
-                            {/* <Button disabled={!!errors.title || !docValue.file} label="Сактоо" onClick={handleAddDoc} /> */}
-                            <div className="absolute">
-                                <span className="cursor-pointer ml-1 text-[13px] sm:text-sm text-[var(--mainColor)]" onClick={() => setAdditional((prev) => ({ ...prev, link: !prev.link }))}>
-                                    {translations.addAdditionally} {additional.link ? '-' : '+'}
-                                </span>
-                            </div>
-                            <div className="w-full flex gap-1 justify-center items-center mt-4 sm:m-0">
-                                <Button label={translations.save} disabled={progressSpinner || !linkValue.title.length || !!errors.title || !linkValue.url.length} onClick={() => handleAddLink()} />
-                                {progressSpinner && <ProgressSpinner style={{ width: '15px', height: '15px' }} strokeWidth="8" fill="white" className="!stroke-green-500" animationDuration=".5s" />}
+                        <div className="lv-form-actions">
+                            <button type="button" className="lv-more-toggle" onClick={() => setAdditional((prev) => ({ ...prev, link: !prev.link }))}>
+                                <i className={`pi ${additional.link ? 'pi-minus' : 'pi-plus'}`}></i>
+                                {translations.addAdditionally}
+                            </button>
+                            <div className="lv-form-actions__save">
+                                {progressSpinner && <ProgressSpinner style={{ width: '18px', height: '18px', margin: 0 }} strokeWidth="8" fill="white" className="!stroke-green-500" animationDuration=".5s" />}
+                                <Button label={translations.save} icon="pi pi-check" disabled={progressSpinner || !linkValue.title.length || !!errors.title || !linkValue.url.length} onClick={() => handleAddLink()} />
                             </div>
                         </div>
                     </div>

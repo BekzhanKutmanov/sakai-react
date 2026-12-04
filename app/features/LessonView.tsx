@@ -26,6 +26,7 @@ import { Button } from 'primereact/button';
 import { getConfirmOptions } from '@/utils/getConfirmOptions';
 import { confirmDialog } from 'primereact/confirmdialog';
 import { CourseDetailMenu } from '@/app/components/menu/CourseDetailMenu';
+import { stepTypeClass } from '@/utils/lessonStepType';
 
 interface LessonResponse {
     lesson: {
@@ -46,7 +47,6 @@ export default function LessonView({ defaultValue, defaultLessonId }: { defaultV
     const router = useRouter();
 
     const [lessonVarId, setLessonVarId] = useState<string>(defaultValue ? defaultLessonId : lesson_id);
-    const media = useMediaQuery('(max-width: 640px)');
     // Ширина, на которой сайдбар AppMenu скрывается
     const sidebarHidden = useMediaQuery('(max-width: 991px)');
 
@@ -70,6 +70,8 @@ export default function LessonView({ defaultValue, defaultLessonId }: { defaultV
     const [hasSteps, setHasSteps] = useState(false);
     const [themeNull, setThemeNull] = useState(false);
     const [sequence_number, setSequence_number] = useState<number | null>(null);
+    // показывать затухание справа, только если шаги реально не помещаются
+    const [trackFade, setTrackFade] = useState(false);
 
     const queryClient = useQueryClient();
     const { data, isLoading, isError, error } = useQuery<LessonResponse, AxiosError>({
@@ -254,10 +256,15 @@ export default function LessonView({ defaultValue, defaultLessonId }: { defaultV
     };
 
     const handleDrop = (e: any, index: number) => {
-        const startI = e.dataTransfer.getData('index');
-        console.log('t 1');
-        
-        if (startI !== index) {
+        // В режиме ИИ-генерации перетаскиваются документы, а не шаги — порядок шагов не меняем
+        if (toggleDragSteps) return;
+
+        const rawIndex = e.dataTransfer.getData('index');
+        if (rawIndex === '') return; // перетащили что-то постороннее
+        // getData возвращает строку — приводим к числу, иначе сравнение всегда true
+        const startI = Number(rawIndex);
+
+        if (!Number.isNaN(startI) && startI !== index) {
             const newStepsPosition = [];
             if (steps && steps?.length > 0) {
                 const arr = [...steps];
@@ -269,8 +276,7 @@ export default function LessonView({ defaultValue, defaultLessonId }: { defaultV
                     }
                 }
             }
-            if (newStepsPosition) {
-                console.log('t 2');
+            if (newStepsPosition.length) {
                 handleUpdateSequence(newStepsPosition);
             }
         }
@@ -278,82 +284,48 @@ export default function LessonView({ defaultValue, defaultLessonId }: { defaultV
 
     // lesson info render
     const lessonInfo = (
-        <div className="w-full">
-            <div className="bg-[var(--titleColor)] relative flex flex-col justify-center items-center w-full text-white p-4 md:p-3 pb-4">
-                {/* На мобильных сайдбар скрыт — даём прямой переход к списку курсов.
-                    Сетка [кнопка | заголовок | пустая колонка той же ширины] держит заголовок по центру. */}
-                <div
-                    style={{
-                        display: 'grid',
-                        gridTemplateColumns: sidebarHidden ? '40px 1fr 40px' : '1fr',
-                        alignItems: 'center',
-                        columnGap: '8px',
-                        width: '100%'
-                    }}
-                >
-                    {sidebarHidden && (
-                        <button
-                            type="button"
-                            onClick={() => router.push(getCoursesListPath())}
-                            aria-label={translations.back}
-                            title={translations.back}
-                            className="hover:bg-white/30 active:scale-95 transition"
-                            style={{
-                                width: '40px',
-                                height: '40px',
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                borderRadius: '50%',
-                                border: '1px solid rgba(255,255,255,0.35)',
-                                background: 'rgba(255,255,255,0.15)',
-                                color: 'white',
-                                cursor: 'pointer',
-                                padding: 0
-                            }}
-                        >
-                            <i className="pi pi-arrow-left" style={{ fontSize: '16px' }} />
-                        </button>
-                    )}
-                    <h2 style={{ color: 'white', fontSize: media ? '22px' : '26px', textAlign: 'center', margin: 0 }} className="w-full break-words">
-                        {lessonInfoState?.title ? lessonInfoState?.title : '---'}
-                    </h2>
-                    {sidebarHidden && <span aria-hidden="true" />}
-                </div>
-                {lessonInfoState?.from && lessonInfoState?.to && (
-                    <div className="w-full flex justify-center sm:justify-start gap-1 items-center text-[12px]" title={translations.lessonAvailability}>
-                        <div className="flex gap-1 items-center p-1 bg-[var(--borderBottomColor)] rounded text-black">
-                            <span>{translations.availableFrom}</span>
-                            {lessonInfoState?.from}
-                            <span>-</span>
-                            {lessonInfoState?.to}
-                        </div>
-                    </div>
+        <div className="lv-hero">
+            {/* На мобильных сайдбар скрыт — даём прямой переход к списку курсов.
+                Сетка [кнопка | заголовок | пустая колонка той же ширины] держит заголовок по центру. */}
+            <div className={`lv-hero__row ${sidebarHidden ? 'lv-hero__row--with-back' : ''}`}>
+                {sidebarHidden && (
+                    <button type="button" onClick={() => router.push(getCoursesListPath())} aria-label={translations.back} title={translations.back} className="lv-hero__back">
+                        <i className="pi pi-arrow-left" style={{ fontSize: '15px' }} />
+                    </button>
                 )}
-                {/*{media && contextThemes && data?.max_sum_score ? (*/}
-                {/*    <div className="flex justify-center gap-1 items-center">*/}
-                {/*        <span className="text-sm">{translations.courseScore}</span>*/}
-                {/*        <b className="font-semibold">{data?.max_sum_score}</b>*/}
-                {/*    </div>*/}
-                {/*) : (*/}
-                {/*    ''*/}
-                {/*)}*/}
+                <h2 className="lv-hero__title">{lessonInfoState?.title ? lessonInfoState?.title : '---'}</h2>
+                {sidebarHidden && <span aria-hidden="true" />}
             </div>
+            {lessonInfoState?.from && lessonInfoState?.to && (
+                <div className="lv-hero__meta" title={translations.lessonAvailability}>
+                    <span className="lv-chip-glass">
+                        <i className="pi pi-calendar" />
+                        <span>{translations.availableFrom}</span>
+                        <b>{lessonInfoState?.from}</b>
+                        <span>—</span>
+                        <b>{lessonInfoState?.to}</b>
+                    </span>
+                </div>
+            )}
         </div>
     );
 
     // step render
     const step = (item: mainStepsType, icon: string, step: number, idx: number) => {
+        // В режиме ИИ подсвечиваем выбранный документ, в обычном — открытый шаг
+        const isActive = toggleDragSteps ? draggedId === item?.id : step === selectedId;
+        const hasScore = item?.type?.name === 'practical' || item?.type?.name === 'test';
+
         return (
             <div
                 draggable
                 onDragStart={(e) => {
                     e.dataTransfer.setData('index', String(idx));
-                    console.log('Перетаскиваем: ', idx);
                 }}
                 onDrop={(e) => handleDrop(e, idx)}
                 onDragOver={(e) => e.preventDefault()}
-                className="cursor-pointer flex flex-col items-center"
+                className={`lv-step ${stepTypeClass(item?.type?.name)} ${isActive ? 'is-active' : ''}`}
+                title={item?.type?.title}
                 onClick={() => {
                     if (toggleDragSteps) {
                         setDraggedId(item?.id);
@@ -363,19 +335,17 @@ export default function LessonView({ defaultValue, defaultLessonId }: { defaultV
                     }
                 }}
             >
-                <span className="flex gap-1 items-center">
-                    <span className="text-[13px] sm:text-sm">{idx + 1} </span>
-                    {item?.type?.name === 'practical' || item?.type?.name === 'test' ? (
-                        <span title={`${item.score} ${translations.scoreUnit}`} className="text-[11px]">
-                            ({item.score})
+                <span className="lv-step__label">
+                    <span>{idx + 1}</span>
+                    {hasScore && (
+                        <span title={`${item.score} ${translations.scoreUnit}`} className="lv-step__score">
+                            {item.score}
                         </span>
-                    ) : (
-                        ''
                     )}
                 </span>
 
-                <div className={`rounded ${step === selectedId ? 'activeStep' : 'step'} flex justify-center items-center`}>
-                    <i className={`${icon} text-xl sm:text-2xl text-white stepElement`}></i>
+                <div className="lv-step__tile">
+                    <i className={icon}></i>
                 </div>
             </div>
         );
@@ -482,6 +452,35 @@ export default function LessonView({ defaultValue, defaultLessonId }: { defaultV
         }
     }, [lessonVarId]);
 
+    // UI: затухание правого края ленты шагов при переполнении
+    useEffect(() => {
+        const el = scrollRef.current;
+        if (!el) {
+            setTrackFade(false);
+            return;
+        }
+        const update = () => setTrackFade(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
+        update();
+        el.addEventListener('scroll', update, { passive: true });
+        const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(update) : null;
+        ro?.observe(el);
+        return () => {
+            el.removeEventListener('scroll', update);
+            ro?.disconnect();
+        };
+    }, [steps, documentSteps, toggleDragSteps, toggleDocGenerate, skeleton, hasSteps]);
+
+    // UI: подкручиваем ленту, чтобы активный шаг был виден (например, только что созданный)
+    useEffect(() => {
+        const el = scrollRef.current;
+        const active = el?.querySelector<HTMLElement>('.lv-step.is-active');
+        if (!el || !active) return;
+        const a = active.getBoundingClientRect();
+        const c = el.getBoundingClientRect();
+        if (a.left < c.left) el.scrollBy({ left: a.left - c.left - 8, behavior: 'smooth' });
+        else if (a.right > c.right) el.scrollBy({ left: a.right - c.right + 8, behavior: 'smooth' });
+    }, [selectedId, steps, skeleton]);
+
     if (themeNull) {
         return (
             <div>
@@ -492,163 +491,150 @@ export default function LessonView({ defaultValue, defaultLessonId }: { defaultV
 
     return (
         <>
-            <div className={'main-bg mb-4'}>
-                <Dialog
-                    header={translations.selectStepType}
-                    visible={formVisible}
-                    className="w-[90%] sm:w-[400px]"
-                    onHide={() => {
-                        if (!formVisible) return;
-                        setFormVisible(false);
-                    }}
-                >
-                    <div className="flex flex-col gap-1">
-                        <div className="flex flex-col">
-                            <span>{translations.position}</span>
-                            <InputText
-                                type="number"
-                                placeholder={lastStep ? String(lastStep + 1) : ''}
-                                className="w-full p-1"
-                                onChange={(e) => {
-                                    setSequence_number(Number(e.target.value));
-                                }}
-                            />
-                        </div>
-                        {skeleton ? (
-                            <GroupSkeleton count={1} size={{ width: '100%', height: '5rem' }} />
-                        ) : (
-                            <div className="w-full flex flex-col mt-1">
-                                {types.map((item) => {
-                                    // if(item?.name === 'forum'){
-                                    //     return null;
-                                    // }
-
-                                    return (
-                                        <React.Fragment key={item?.id}>
-                                            <div className="flex-1 py-2 px-2 shadow flex gap-1 items-center hover:text-[var(--mainColor)] transition-all">
-                                                <i className={`${item?.logo}`}></i>
-                                                <b
-                                                    className="cursor-pointer"
-                                                    onClick={() => {
-                                                        handleAddLesson(Number(lessonVarId), item?.id);
-                                                    }}
-                                                >
-                                                    {item.title}
-                                                </b>
-                                            </div>
-                                        </React.Fragment>
-                                    );
-                                })}
-                            </div>
-                        )}
+            <Dialog
+                header={translations.selectStepType}
+                visible={formVisible}
+                className="w-[92%] sm:w-[480px]"
+                onHide={() => {
+                    if (!formVisible) return;
+                    setFormVisible(false);
+                    // не переносим введённую позицию в следующее открытие диалога
+                    setSequence_number(null);
+                }}
+            >
+                <div className="flex flex-col gap-3">
+                    <div className="flex flex-col">
+                        <label className="lv-field-label" htmlFor="lv-step-position">
+                            {translations.position}
+                        </label>
+                        <InputText
+                            id="lv-step-position"
+                            type="number"
+                            placeholder={lastStep ? String(lastStep + 1) : ''}
+                            className="w-full"
+                            value={sequence_number ? String(sequence_number) : ''}
+                            onChange={(e) => {
+                                setSequence_number(Number(e.target.value));
+                            }}
+                        />
                     </div>
-                </Dialog>
+                    {skeleton ? (
+                        <GroupSkeleton count={1} size={{ width: '100%', height: '5rem' }} />
+                    ) : (
+                        <div className="lv-type-grid">
+                            {types.map((item) => (
+                                <button
+                                    type="button"
+                                    key={item?.id}
+                                    className={`lv-type-card ${stepTypeClass(item?.name)}`}
+                                    onClick={() => {
+                                        handleAddLesson(Number(lessonVarId), item?.id);
+                                    }}
+                                >
+                                    <span className="lv-type-card__icon">
+                                        <i className={`${item?.logo}`}></i>
+                                    </span>
+                                    <span>{item.title}</span>
+                                </button>
+                            ))}
+                        </div>
+                    )}
+                </div>
+            </Dialog>
 
+            <div className={'main-bg lv-root mb-4'}>
                 {/* lesson info section */}
                 {isLoading ? <GroupSkeleton count={1} size={{ width: '100%', height: '5rem' }} /> : lessonInfo}
 
                 {/* steps section */}
                 {skeleton ? (
-                    <div className={'my-4 flex items-center gap-2'}>
-                        <GroupSkeleton count={1} size={{ width: '55px', height: '3rem' }} />
-                        <GroupSkeleton count={1} size={{ width: '55px', height: '3rem' }} />
-                        <GroupSkeleton count={1} size={{ width: '55px', height: '3rem' }} />
+                    <div className="lv-steps">
+                        <div className="flex items-center gap-2 py-2">
+                            <GroupSkeleton count={1} size={{ width: '52px', height: '52px' }} />
+                            <GroupSkeleton count={1} size={{ width: '52px', height: '52px' }} />
+                            <GroupSkeleton count={1} size={{ width: '52px', height: '52px' }} />
+                        </div>
                     </div>
                 ) : (
-                    <div className="flex gap-2 mt-4 items-end">
-                        {hasSteps ? (
-                            <div className="flex items-center gap-4">
-                                <div onClick={handleFetchTypes} className="cursor-pointer w-[40px] h-[40px] sm:w-[54px] sm:h-[54px] rounded animate-step"></div>
-                            </div>
-                        ) : (
-                            <div className="flex items-center relative max-w-[550px] sm:max-w-[800px] overflow-x-auto scrollbar-thin">
+                    <div className="lv-steps">
+                        {!hasSteps && (
+                            <div className="lv-steps__scroller">
                                 {toggleDocGenerate ? (
-                                    <div className="flex flex-col gap-2">
-                                        <div className="flex flex-col sm:flex-row gap-2 items-start">
-                                            <b
-                                                className="pi pi-times cursor-pointer sm:text-xl text-[var(--mainColor)]"
-                                                onClick={() => {
-                                                    setToggleDocGenerate(false);
-                                                }}
-                                            ></b>
-                                            <div className="flex items-center gap-1">
-                                                <b>{translations.wordTestGeneration}</b>
-                                            </div>
+                                    <div className="lv-mode">
+                                        <div className="lv-mode__head">
+                                            <button type="button" className="lv-mode__close" aria-label={translations.back} onClick={() => setToggleDocGenerate(false)}>
+                                                <i className="pi pi-times"></i>
+                                            </button>
+                                            <span className="lv-mode__title">
+                                                <i className="pi pi-file-word"></i>
+                                                {translations.wordTestGeneration}
+                                            </span>
                                         </div>
                                     </div>
                                 ) : toggleDragSteps ? (
-                                    <div className="flex flex-col gap-2 items-start">
-                                        <div className="flex flex-col gap-2">
-                                            <div className="flex flex-col sm:flex-row gap-2 items-start sm:items-center">
-                                                <b className="pi pi-times cursor-pointer sm:text-xl text-[var(--mainColor)]" onClick={() => setToggleDragSteps(false)}></b>
-                                                <div className="flex items-center gap-1">
-                                                    <b className="">{translations.aiTestGeneration}</b>
-                                                    <i className="pi pi-microchip-ai text-xl"></i>
-                                                </div>
-                                            </div>
-                                            <div className="flex items-center gap-2">
-                                                <span className="text-sm text-black">
-                                                    {translations.testVariantsHint} <span className="opacity-60 text-[13px]">{translations.optional}</span>
-                                                </span>
-                                                {/* <span className="text-[13px]">Кол-о документов: {documentSteps?.length || 0}</span> */}
-                                            </div>
-                                        </div>{' '}
+                                    <div className="lv-mode">
+                                        <div className="lv-mode__head">
+                                            <button type="button" className="lv-mode__close" aria-label={translations.back} onClick={() => setToggleDragSteps(false)}>
+                                                <i className="pi pi-times"></i>
+                                            </button>
+                                            <span className="lv-mode__title">
+                                                {translations.aiTestGeneration}
+                                                <i className="pi pi-microchip-ai"></i>
+                                            </span>
+                                        </div>
+                                        <span className="lv-mode__hint">
+                                            {translations.testVariantsHint} <span className="opacity-60 text-[13px]">{translations.optional}</span>
+                                        </span>
                                         {documentSteps?.length > 0 && (
-                                            <div ref={scrollRef} className={`flex gap-2 max-w-[550px] sm:max-w-[800px] overflow-x-auto scrollbar-thin ${media ? (steps.length >= 6 ? 'right-shadow' : '') : steps.length >= 12 ? 'right-shadow' : ''}`}>
-                                                {documentSteps?.map((item, idx) => {
-                                                    return (
-                                                        <div key={item.id}>
-                                                            <div className="flex flex-col items-center" draggable onDragStart={() => handleDragStart(item.id)}>
-                                                                {step(item, item.type.logo, item.id, idx)}
-                                                            </div>
-                                                        </div>
-                                                    );
-                                                })}
+                                            <div ref={scrollRef} className={`lv-steps__track ${trackFade ? 'lv-steps__track--fade' : ''}`}>
+                                                {documentSteps?.map((item, idx) => (
+                                                    <div key={item.id} draggable onDragStart={() => handleDragStart(item.id)}>
+                                                        {step(item, item.type.logo, item.id, idx)}
+                                                    </div>
+                                                ))}
                                             </div>
                                         )}
                                     </div>
                                 ) : (
-                                    <div ref={scrollRef} className={`flex gap-2 max-w-[550px] sm:max-w-[800px] overflow-x-auto scrollbar-thin ${media ? (steps.length >= 6 ? 'right-shadow' : '') : steps.length >= 12 ? 'right-shadow' : ''}`}>
-                                        {steps.map((item, idx) => {
-                                            return (
-                                                <div key={item.id} className="flex flex-col items-center">
-                                                    {step(item, item.type.logo, item.id, idx)}
-                                                </div>
-                                            );
-                                        })}
+                                    <div ref={scrollRef} className={`lv-steps__track ${trackFade ? 'lv-steps__track--fade' : ''}`}>
+                                        {steps.map((item, idx) => (
+                                            <React.Fragment key={item.id}>{step(item, item.type.logo, item.id, idx)}</React.Fragment>
+                                        ))}
                                     </div>
                                 )}
                             </div>
                         )}
 
-                        <div className="flex items-center gap-1">
-                            {skeleton ? (
-                                <GroupSkeleton count={1} size={{ width: '47px', height: '3rem' }} />
-                            ) : (
-                                !toggleDragSteps &&
-                                !toggleDocGenerate && (
-                                    <button
-                                        onClick={handleFetchTypes}
-                                        className={`stepElement pi pi-plus text-xl ${
-                                            media ? steps?.length >= 6 && 'mb-1' : steps?.length >= 12 && 'mb-1'
-                                        } sm:text-2xl text-white cursor-pointer border rounded flex justify-center items-center bg-[var(--mainColor)] hover:bg-[var(--mainBorder)] transition`}
-                                    ></button>
-                                )
-                            )}
-                        </div>
+                        {(hasSteps || (!toggleDragSteps && !toggleDocGenerate)) && (
+                            <div className="lv-steps__actions">
+                                <button
+                                    type="button"
+                                    onClick={handleFetchTypes}
+                                    aria-label={translations.selectStepType}
+                                    title={translations.selectStepType}
+                                    className={`lv-add-tile ${hasSteps ? 'lv-add-tile--pulse' : ''}`}
+                                >
+                                    <i className="pi pi-plus"></i>
+                                </button>
+                            </div>
+                        )}
                     </div>
                 )}
 
                 {hasSteps && (
-                    <div>
-                        <NotFound titleMessage={translations.noSteps} />
+                    <div className="lv-empty">
+                        <i className="pi pi-inbox"></i>
+                        <b>{translations.noSteps}</b>
                     </div>
                 )}
+
                 {element?.step.type.title && (
-                    <div className="shadow-[0_2px_1px_0px_rgba(0,0,0,0.1)] mt-3 pb-1 flex items-center flex-col sm:flex-row gap-1">
-                        <span className="sm:text-[18px]">{element?.step.type.title}</span> -
-                        <div>
-                            (<b className="mr-1">{element?.step?.step === 0 ? '1' : element?.step?.step}</b> {translations.positionUnit})
+                    <div className={`lv-element-head ${stepTypeClass(element?.step?.type?.name)}`}>
+                        <div className="lv-element-head__body">
+                            <span className="lv-element-head__title">{element?.step.type.title}</span>
+                            <span className="lv-pill">
+                                <b>{element?.step?.step === 0 ? '1' : element?.step?.step}</b> {translations.positionUnit}
+                            </span>
                         </div>
                     </div>
                 )}
@@ -656,7 +642,7 @@ export default function LessonView({ defaultValue, defaultLessonId }: { defaultV
                 {stepSkeleton ? (
                     <GroupSkeleton count={1} size={{ width: '100%', height: '12rem' }} />
                 ) : (
-                    <>
+                    <div>
                         {element?.step.type.name === 'document' && (
                             <LessonDocument
                                 element={element?.step}
@@ -700,7 +686,6 @@ export default function LessonView({ defaultValue, defaultLessonId }: { defaultV
                                     handleFetchElement(stepId);
                                     handleFetchSteps(Number(lessonVarId));
                                 }}
-                                // fetchPropThemes={() => contextFetchThemes(Number(course_id), null)}
                                 fetchPropThemes={async () => await queryClient.invalidateQueries({ queryKey: ['themes'] })}
                                 clearProp={hasSteps}
                             />
@@ -739,15 +724,16 @@ export default function LessonView({ defaultValue, defaultLessonId }: { defaultV
                                 clearProp={hasSteps}
                             />
                         )}
-                    </>
+                    </div>
                 )}
 
-                <div className="flex justify-end mt-1">
+                <div className="lv-footer">
                     <Button
                         icon={'pi pi-trash'}
                         label={translations.deleteStep}
+                        className="lv-btn lv-btn--danger"
+                        size="small"
                         disabled={hasSteps || toggleDragSteps}
-                        className="hover:bg-[var(--mainBorder)] transition trash-button"
                         onClick={() => {
                             const options = getConfirmOptions(Number(), () => handleDeleteStep());
                             confirmDialog(options);

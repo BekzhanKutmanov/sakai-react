@@ -67,7 +67,7 @@ export default function LessonTest({
     const [test, setTests] = useState<testType>({ answers: [{ id: null, text: '', is_correct: false }], id: null, content: '', score: 0, image: null, title: '', created_at: '' });
     const [aiOptions, setAiOptions] = useState<testType[]>([]);
     const [docOptions, setdocOptions] = useState<testType[]>([]);
-    const [testValue, setTestValue] = useState<{ title: string; score: number; aiCreate: boolean, isDoc: boolean }>({ title: '', score: 0, aiCreate: false, isDoc: false });
+    const [testValue, setTestValue] = useState<{ title: string; score: number; aiCreate: boolean; isDoc: boolean }>({ title: '', score: 0, aiCreate: false, isDoc: false });
     const [testShow, setTestShow] = useState<boolean>(false);
     const [myFile, setMyFile] = useState<File | null>(null);
 
@@ -77,7 +77,7 @@ export default function LessonTest({
     const [skeleton, setSkeleton] = useState(false);
 
     const clearValues = () => {
-        setTestValue({ title: '', score: 0, aiCreate: false , isDoc: false});
+        setTestValue({ title: '', score: 0, aiCreate: false, isDoc: false });
         setAnswer([
             { text: '', is_correct: false, id: null },
             { text: '', is_correct: false, id: null }
@@ -159,6 +159,9 @@ export default function LessonTest({
         setAnswer((prev) => prev.filter((_, i) => i !== index));
         if (index === testChecked.idx) {
             setTestChecked({ idx: null, check: false });
+        } else if (testChecked.idx !== null && index < testChecked.idx) {
+            // правильный ответ сместился на одну позицию вверх — двигаем и отметку радиокнопки
+            setTestChecked({ idx: testChecked.idx - 1, check: true });
         }
     };
 
@@ -230,9 +233,7 @@ export default function LessonTest({
 
     const handleDrop = async () => {
         setProgressSpinner(true);
-        console.log('Был перетащен элемент с id:', forAiTestId);
         const data = await generateQuiz(element?.lesson_id && Number(element?.lesson_id), forAiTestId);
-        console.log(data);
 
         if (data.status === 'success') {
             setProgressSpinner(false);
@@ -252,10 +253,8 @@ export default function LessonTest({
     const handleDocGenerate = async () => {
         setProgressSpinner(true);
         const data = await generateDoc(myFile);
-        console.log(data);
 
         if (data?.questions) {
-            console.warn('he he');
             setProgressSpinner(false);
             setdocOptions(data?.questions);
         } else {
@@ -273,42 +272,48 @@ export default function LessonTest({
     const aiOptionsSection = (param: 'doc' | 'ai') => {
         const arr = param === 'ai' ? aiOptions : docOptions;
         if (arr?.length < 1) {
-            return <b>{translations.noData}, {translations.tryAgainLater}</b>;
+            return (
+                <b>
+                    {translations.noData}, {translations.tryAgainLater}
+                </b>
+            );
         }
 
         return (
-            <div className="w-full flex flex-col gap-2">
-                <h3 className="text-lg text-center">Выберите один тест для дальнейшей работы</h3>
-                {arr?.map((item) => {
+            <div className="w-full flex flex-col gap-3">
+                <h3 className="text-base sm:text-lg font-semibold text-center m-0 text-[var(--titleColor)]">Выберите один тест для дальнейшей работы</h3>
+                {arr?.map((item, itemIdx) => {
                     return (
-                        <div key={item?.id} className="w-full lesson-card-border shadow rounded p-2">
-                            <div className="flex items-start justify-between gap-2">
-                                <b className="text-[14px] sm:text-[16px]">{item?.content}</b>
-                                <div className="flex items-center justify-start gap-1">
-                                    <span className="text-[var(--mainColor)]">{translations.score}: </span>
-                                    <b className="text-[16px]">{`${item?.score}`}</b>
+                        <div key={item?.id ?? itemIdx} className="lv-card lv-type--test">
+                            <div className="lv-card__head">
+                                <div className="lv-card__titles">
+                                    <div className="lv-card__title">{item?.content}</div>
+                                    <div className="lv-card__meta">
+                                        <span className="lv-score">
+                                            <i className="pi pi-star-fill text-[11px]"></i>
+                                            {translations.score}: <b>{`${item?.score}`}</b>
+                                        </span>
+                                    </div>
                                 </div>
                             </div>
 
-                            <div className="w-full flex flex-col gap-1">
-                                {item?.answers?.map((opt) => {
+                            <div className="lv-answers">
+                                {item?.answers?.map((opt, optIdx) => {
                                     return (
-                                        <div key={opt?.id}>
-                                            <label className="custom-radio opacity-[60%]">
-                                                <input disabled type="radio" checked={opt.is_correct} />
-                                                <span className="radio-mark min-w-[18px]"></span>
-                                                <span>{opt?.text}</span>
-                                            </label>
+                                        <div key={opt?.id ?? optIdx} className={`lv-answer ${opt.is_correct ? 'is-correct' : ''}`}>
+                                            <i className={opt.is_correct ? 'pi pi-check-circle' : 'pi pi-circle'}></i>
+                                            <span className="break-words">{opt?.text}</span>
                                         </div>
                                     );
                                 })}
                             </div>
 
-                            <div className="flex justify-end">
+                            <div className="lv-card__footer">
                                 <Button
                                     label={translations.edit}
+                                    icon="pi pi-pencil"
                                     size="small"
-                                    className="text-sm"
+                                    className="text-sm ml-auto"
                                     onClick={() => {
                                         setTestValue((prev) => ({ ...prev, title: item?.content, score: item?.score, aiCreate: param === 'ai' ? true : false, isDoc: param === 'doc' ? true : false }));
                                         setAnswer(item.answers);
@@ -338,88 +343,97 @@ export default function LessonTest({
                     docOptions && docOptions?.length > 0 ? (
                         aiOptionsSection('doc')
                     ) : (
-                        <>
-                            <h3 className="text-lg m-0 text-center">Формат вопроса в Word:</h3>
-                            <div className="flex flex-col gap-2 p-2 lesson-card-border shadow rounded ">
-                                <li className="ml-4 text-sm">Пишите текст вопроса и затем блок вариантов</li>
-                                <li className="ml-4 text-sm">Поставьте звёздочку [*] в конце правильного варианта</li>
-                                <div className="text-sm">
-                                    <b>Пример: </b>Столица Франции?|Париж[*]|Лондон|Берлин
-                                </div>
+                        <div className="lv-panel w-full max-w-[640px] flex flex-col gap-3">
+                            <h3 className="text-base sm:text-lg font-semibold m-0 flex items-center gap-2 text-[var(--titleColor)]">
+                                <i className="pi pi-file-word text-[#2b579a]"></i>
+                                Формат вопроса в Word:
+                            </h3>
+                            <ul className="m-0 pl-5 flex flex-col gap-1 text-sm text-slate-600 list-disc">
+                                <li>Пишите текст вопроса и затем блок вариантов</li>
+                                <li>Поставьте звёздочку [*] в конце правильного варианта</li>
+                            </ul>
+                            <div className="text-sm rounded-lg bg-white border border-[#e8ecf2] px-3 py-2 break-words">
+                                <b>Пример: </b>
+                                <code className="text-[13px] text-[var(--mainColor)]">Столица Франции?|Париж[*]|Лондон|Берлин</code>
+                            </div>
 
-                                <div className="flex flex-col gap-2 p-2">
-                                    <div className="flex justify-center items-center gap-2">
-                                        <FileUpload
-                                            ref={fileUploadRef}
-                                            mode="basic"
-                                            onSelect={(e) => {
-                                                const file = e.files?.[0];
-                                                setMyFile(file);
+                            <div className="flex flex-col gap-3 pt-1">
+                                <div className="flex justify-center items-center gap-2 flex-wrap">
+                                    <FileUpload
+                                        ref={fileUploadRef}
+                                        mode="basic"
+                                        onSelect={(e) => {
+                                            const file = e.files?.[0];
+                                            setMyFile(file);
+                                        }}
+                                        accept=".doc,.docx,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                                        maxFileSize={1000000}
+                                        customUpload
+                                        auto={false}
+                                        chooseLabel="Загрузить документ"
+                                    />
+
+                                    {myFile && (
+                                        <Button
+                                            icon="pi pi-trash"
+                                            className="lv-btn lv-btn--danger"
+                                            size="small"
+                                            onClick={() => {
+                                                fileUploadRef.current?.clear();
+                                                setMyFile(null);
                                             }}
-                                            accept=".doc,.docx,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-                                            maxFileSize={1000000}
-                                            customUpload
-                                            auto={false}
-                                            chooseLabel="Загрузить документ"
                                         />
-
-                                        {myFile && (
-                                            <Button
-                                                icon="pi pi-trash"
-                                                className="trash-button"
-                                                size="small"
-                                                onClick={() => {
-                                                    fileUploadRef.current?.clear();
-                                                    setMyFile(null);
-                                                }}
-                                            />
-                                        )}
-                                    </div>
-                                    <div className="flex justify-center">
-                                        <Button icon="pi pi-play" disabled={myFile ? false : true} iconPos="right" onClick={handleDocGenerate}>
-                                            Начать генерацию
-                                        </Button>
-                                    </div>
+                                    )}
+                                </div>
+                                <div className="flex justify-center items-center gap-2">
+                                    <Button icon="pi pi-play" disabled={myFile ? false : true} iconPos="right" onClick={handleDocGenerate}>
+                                        Начать генерацию
+                                    </Button>
+                                    {progressSpinner && <ProgressSpinner style={{ width: '18px', height: '18px', margin: 0 }} strokeWidth="8" fill="white" className="!stroke-green-500" animationDuration=".5s" />}
                                 </div>
                             </div>
-                        </>
+                        </div>
                     )
                 ) : aiTestStat ? (
-                    <div className="">
+                    <div className="w-full flex justify-center">
                         {aiOptions && aiOptions?.length > 0 ? (
                             aiOptionsSection('ai')
                         ) : progressSpinner ? (
-                            <ProgressSpinner className="max-w-[50px] sm:max-w-[70px]" />
+                            <div className="flex flex-col items-center gap-2 py-6 text-slate-500 text-sm">
+                                <ProgressSpinner className="max-w-[50px] sm:max-w-[70px]" />
+                                <i className="pi pi-microchip-ai text-xl text-[var(--mainColor)]"></i>
+                            </div>
                         ) : aiTestSteps?.length > 0 ? (
                             <div
                                 onDrop={handleDrop}
                                 onDragOver={(e) => e.preventDefault()} // обязательно!
-                                className="flex flex-col gap-2 items-center"
+                                className="lv-panel max-w-[640px] flex flex-col gap-3 items-center text-center"
                             >
-                                <b>Далее вам будет предложено несколько вариантов теста</b>
+                                <b className="text-[var(--titleColor)]">Далее вам будет предложено несколько вариантов теста</b>
                                 {media ? (
                                     forAiTestId ? (
                                         <Button icon="pi pi-play" iconPos="right" size="small" onClick={handleDrop}>
                                             Начать генерацию
                                         </Button>
                                     ) : (
-                                        <div className="lesson-card-border shadow rounded p-1 text-sm flex gap-1 items-center">
+                                        <div className="rounded-lg border border-dashed border-slate-300 bg-white px-3 py-2 text-sm flex gap-2 items-center text-slate-600">
                                             <i className="pi pi-file-export"></i>
                                             <span>Выберите документ из списка</span>
                                         </div>
                                     )
                                 ) : (
-                                    <div className="lesson-card-border shadow rounded p-2 onDropAnimate flex gap-1 items-center">
-                                        <i className="pi pi-file-export"></i> <span>Перетащите документ сюда</span>
+                                    <div className="w-full rounded-xl border-2 border-dashed border-[var(--mainBorder)] bg-[#f7fcff] px-4 py-6 onDropAnimate flex flex-col gap-2 items-center justify-center text-[var(--mainColor)]">
+                                        <i className="pi pi-file-export text-2xl"></i> <span className="text-sm font-medium">Перетащите документ сюда</span>
                                     </div>
                                 )}
-                                <Button icon="pi pi-play" iconPos="right" size="small" onClick={handleDrop}>
+                                <Button icon="pi pi-play" iconPos="right" size="small" className="lv-btn lv-btn--soft" onClick={handleDrop}>
                                     Начать генерацию без документа
                                 </Button>
                             </div>
                         ) : (
-                            <div className="flex flex-col gap-2 items-center lesson-card-border shadow rounded p-3">
-                                <b>Далее вам будет предложено несколько вариантов теста</b>
+                            <div className="lv-panel max-w-[640px] flex flex-col gap-3 items-center text-center">
+                                <i className="pi pi-microchip-ai text-2xl text-[var(--mainColor)]"></i>
+                                <b className="text-[var(--titleColor)]">Далее вам будет предложено несколько вариантов теста</b>
                                 <Button icon="pi pi-play" iconPos="right" size="small" onClick={handleDrop}>
                                     Начать генерацию
                                 </Button>
@@ -459,28 +473,32 @@ export default function LessonTest({
                         </div>
                     </div>
                 ) : (
-                    <div className="w-full flex flex-col justify-center gap-2 my-2">
-                        <div className="lesson-card-border shadow rounded p-2">
-                            <div className="w-[99%] sm:w-full flex flex-col gap-2 sm:items-center  p-1 sm:p-2">
-                                <div className="w-full flex items-start gap-1">
+                    <div className="lv-form">
+                        <div className="lv-panel">
+                            <div className="w-full flex flex-col gap-3">
+                                <div className="w-full flex items-start gap-2">
                                     <div className="w-full">
                                         <InputTextarea
                                             id="title"
                                             placeholder={translations.questionPlaceholder}
                                             value={testValue.title}
+                                            autoResize
+                                            rows={2}
                                             style={{ resize: 'none', width: '100%' }}
                                             onChange={(e) => {
                                                 setTestValue((prev) => ({ ...prev, title: e.target.value }));
                                                 setValue('title', e.target.value, { shouldValidate: true });
                                             }}
                                         />
-                                        <b style={{ color: 'red', fontSize: '12px' }}>{errors.title?.message}</b>
+                                        <b className="lv-error">{errors.title?.message}</b>
                                     </div>
                                     <div className="flex flex-col justify-center items-start">
                                         <InputText
                                             type="number"
                                             placeholder={translations.score}
-                                            className="w-[50px] sm:w-[70px]"
+                                            title={translations.score}
+                                            className="w-[64px] sm:w-[84px] text-center"
+                                            value={testValue.score ? String(testValue.score) : ''}
                                             onChange={(e) => {
                                                 setTestValue((prev) => ({ ...prev, score: Number(e.target.value) }));
                                             }}
@@ -490,7 +508,7 @@ export default function LessonTest({
                                 <div className="w-full flex flex-col justify-start items-start gap-2">
                                     {answer.map((item, index) => {
                                         return (
-                                            <div className="w-full flex items-center gap-1" key={index}>
+                                            <div className={`w-full flex items-center gap-2 rounded-xl border px-2 py-1 transition ${testChecked.idx === index ? 'border-[#bbf7d0] bg-[#f0fdf4]' : 'border-transparent'}`} key={index}>
                                                 <label className="custom-radio">
                                                     <input
                                                         type="radio"
@@ -507,38 +525,51 @@ export default function LessonTest({
                                                 <InputText
                                                     type="text"
                                                     value={item.text}
-                                                    className="p-inputtext-sm w-[90%] sm:w-full"
+                                                    placeholder={`${index + 1}.`}
+                                                    className="p-inputtext-sm w-full min-w-0"
                                                     onChange={(e) => {
                                                         setAnswer((prev) => prev.map((ans, i) => (i === index ? { ...ans, text: e.target.value } : ans)));
                                                     }}
                                                 />
-                                                <Button icon="pi pi-trash" onClick={() => deleteOption(index)} className="p-[0px] w-2 trash-button" style={{ fontSize: '14px', maxWidth: '50px' }} />
+                                                <Button icon="pi pi-times" aria-label={translations.delete} onClick={() => deleteOption(index)} className="lv-btn lv-btn--icon-danger" />
                                             </div>
                                         );
                                     })}
-                                    <div className="w-full flex gap-1 sm:gap-3 sm:items-center flex-col sm:flex-row">
-                                        <Button label={translations.addVariant} onClick={addOption} disabled={optionAddBtn} icon="pi pi-plus" className="sm:ml-4 text-sm" size="small" />
-                                        <Button label="Создать с ИИ" size="small" className="text-sm" icon="pi pi-microchip-ai" onClick={preparation} />
-                                        <Button label="Создать тест из документа" size="small" className="text-sm" icon="pi pi-file-word" onClick={() => docPreparationTrue()} />
+                                    <div className="w-full flex gap-2 sm:items-center flex-col sm:flex-row sm:flex-wrap pt-1">
+                                        <Button label={translations.addVariant} onClick={addOption} disabled={optionAddBtn} icon="pi pi-plus" className="lv-btn lv-btn--soft text-sm" size="small" />
+                                        <Button label="Создать с ИИ" size="small" className="lv-btn lv-btn--neutral text-sm" icon="pi pi-microchip-ai" onClick={preparation} />
+                                        <Button label="Создать тест из документа" size="small" className="lv-btn lv-btn--neutral text-sm" icon="pi pi-file-word" onClick={() => docPreparationTrue()} />
                                     </div>
                                 </div>
                             </div>
-                            <div className="flex gap-1 sm:gap-2 flex-col sm:flex-row items-start">
-                                {!testValue.title?.length && <span className="text-[12px] text-[var(--amberColor)]">*Добавтье вопрос</span>}
-                                {!testChecked.check && <span className="text-[12px] text-[var(--amberColor)]">*Добавтье правильный ответ</span>}
-                                <span className="text-[12px] text-[var(--amberColor)]">*{translations.score} ({testValue?.score || '0'})</span>
-                            </div>
                         </div>
-                        <div className="flex relative">
-                            <div className="w-full flex gap-1 justify-center items-center">
+                        <div className="flex gap-2 flex-wrap items-center">
+                            {!testValue.title?.length && (
+                                <span className="lv-pill !bg-[#fff7ed] !text-[#c2410c]">
+                                    <i className="pi pi-exclamation-circle text-[11px]"></i>Добавьте вопрос
+                                </span>
+                            )}
+                            {!testChecked.check && (
+                                <span className="lv-pill !bg-[#fff7ed] !text-[#c2410c]">
+                                    <i className="pi pi-exclamation-circle text-[11px]"></i>Добавьте правильный ответ
+                                </span>
+                            )}
+                            <span className="lv-score">
+                                <i className="pi pi-star-fill text-[11px]"></i>
+                                {translations.score}: <b>{testValue?.score || '0'}</b>
+                            </span>
+                        </div>
+                        <div className="lv-form-actions">
+                            <div className="lv-form-actions__save">
+                                {progressSpinner && <ProgressSpinner style={{ width: '18px', height: '18px', margin: 0 }} strokeWidth="8" fill="white" className="!stroke-green-500" animationDuration=".5s" />}
                                 <Button
                                     label={translations.save}
+                                    icon="pi pi-check"
                                     disabled={progressSpinner || !testValue.title?.length || !!errors.title || !testChecked.check}
                                     onClick={() => {
                                         handleAddTest();
                                     }}
                                 />
-                                {progressSpinner && <ProgressSpinner style={{ width: '15px', height: '15px' }} strokeWidth="8" fill="white" className="!stroke-green-500" animationDuration=".5s" />}
                             </div>
                         </div>
                     </div>
@@ -559,10 +590,6 @@ export default function LessonTest({
     useEffect(() => {
         setTestValue({ title: '', score: 0, aiCreate: false, isDoc: false });
     }, [element]);
-
-    useEffect(() => {
-        console.log(myFile);
-    }, [myFile]);
 
     return (
         <div>

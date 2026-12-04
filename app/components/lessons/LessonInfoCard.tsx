@@ -7,6 +7,7 @@ import { InputText } from 'primereact/inputtext';
 import React, { useContext, useEffect, useState } from 'react';
 import GroupSkeleton from '../skeleton/GroupSkeleton';
 import Link from 'next/link';
+import { stepTypeClass } from '@/utils/lessonStepType';
 
 export default function LessonInfoCard({
     contentType,
@@ -98,8 +99,8 @@ export default function LessonInfoCard({
     const docCard = (
         <div className="w-full flex justify-between flex-col sm:flex-row">
             <div className=" flex items-start sm:items-center gap-2 py-1">
-                <div className="p-2 bg-[var(--mainColor)] shadow-xl min-w-[40px] min-h-[40px] w-[40px] h-[40px] flex justify-center items-center rounded">
-                    <i className={`${icon} text-white`}></i>
+                <div className={`lv-step-icon ${stepTypeClass(type)}`}>
+                    <i className={icon}></i>
                 </div>
                 <div className="flex flex-col justify-center gap-1">
                     {documentUrl?.document_path ? (
@@ -185,8 +186,8 @@ export default function LessonInfoCard({
     const linkCard = (
         <div className="w-full flex justify-between flex-col sm:flex-row">
             <div className="w-full flex items-start sm:items-center gap-2 py-1">
-                <div className="p-2 bg-[var(--greenColor)] shadow-xl min-w-[40px] min-h-[40px] w-[40px] h-[40px] flex justify-center items-center rounded">
-                    <i className={`${icon} text-[var(--whiteColor)]`}></i>
+                <div className={`lv-step-icon ${stepTypeClass(type)}`}>
+                    <i className={icon}></i>
                 </div>
                 <div className="flex flex-col justify-center gap-1 max-w-[800px] text-wrap break-all">
                     <a href={link ? String(link) : '#'} className="max-w-[800px] text-[16px] text-wrap break-all hover:underline" target="_blank">
@@ -243,8 +244,8 @@ export default function LessonInfoCard({
     const videoCard = (
         <div className="w-full flex justify-between flex-col sm:flex-row">
             <div className="w-full flex items-start sm:items-center gap-2 py-1">
-                <div className="p-2 bg-[var(--amberColor)] shadow-xl min-w-[40px] min-h-[40px] w-[40px] h-[40px] flex justify-center items-center rounded">
-                    <i className={`${icon} text-[var(--whiteColor)]`}></i>
+                <div className={`lv-step-icon ${stepTypeClass(type)}`}>
+                    <i className={icon}></i>
                 </div>
                 <div className="flex flex-col justify-center gap-1 max-w-[800px] text-wrap break-all">
                     <span onClick={() => videoStart && videoStart(video_link || '')} className="cursor-pointer max-w-[800px] text-[16px] text-wrap break-all hover:underline">
@@ -304,8 +305,8 @@ export default function LessonInfoCard({
     const testCard = (
         <div className="w-full flex justify-between gap-1 flex-col sm:flex-row">
             <div className="w-full flex items-start sm:items-center gap-2 py-1">
-                <div className="p-2 bg-[#c38598] shadow-xl min-w-[40px] min-h-[40px] w-[40px] h-[40px] flex justify-center items-center rounded">
-                    <i className={`${icon} text-[var(--whiteColor)]`}></i>
+                <div className={`lv-step-icon ${stepTypeClass(type)}`}>
+                    <i className={icon}></i>
                 </div>
                 <div className="flex flex-col justify-center gap-1 max-w-[800px] text-wrap break-all">
                     <span
@@ -433,8 +434,8 @@ export default function LessonInfoCard({
     const practicaCard = (
         <div className={`w-full flex justify-between flex-col sm:flex-row ${isOpened ? 'bg-[var(--greenBgColor)] rounded' : ''}`}>
             <div className="w-full flex items-start sm:items-center gap-2 py-1">
-                <div className="p-2 bg-[var(--yellowColor)] shadow-xl min-w-[40px] min-h-[40px] w-[40px] h-[40px] flex justify-center items-center rounded">
-                    <i className={`${icon} text-[var(--whiteColor)]`}></i>
+                <div className={`lv-step-icon ${stepTypeClass(type)}`}>
+                    <i className={icon}></i>
                 </div>
                 <span
                     onClick={() => {

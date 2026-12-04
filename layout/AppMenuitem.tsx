@@ -116,6 +116,8 @@ const AppMenuitem = (props: AppMenuItemProps) => {
             {item!.to && !item!.items && item!.visible !== false ? (
                 <div
                     className={classNames('group relative flex items-center gap-[4px] rounded-[10px] transition-colors duration-200', {
+                        // темы курса (с кнопками редактирования/удаления) — небольшой отступ между пунктами
+                        'mb-[4px]': hasActions,
                         'bg-[var(--mainColor)]/10': isActiveRoute,
                         'hover:bg-[var(--surface-hover)]': !isActiveRoute
                     })}
@@ -132,7 +134,7 @@ const AppMenuitem = (props: AppMenuItemProps) => {
                         className={classNames(
                             item!.class,
                             'p-ripple relative flex flex-1 min-w-0 items-center gap-[10px] rounded-[10px] transition-colors duration-200',
-                            !item!.icon ? 'px-[10px] py-[6px]' : 'px-[8px] py-[5px]',
+                            !item!.icon ? (hasActions ? 'px-[10px] py-[9px]' : 'px-[10px] py-[6px]') : 'px-[8px] py-[5px]',
                             isActiveRoute ? 'active-route text-[var(--mainColor)] font-semibold' : 'text-[var(--text-color)] font-medium group-hover:text-[var(--titleColor)]'
                         )}
                         tabIndex={0}

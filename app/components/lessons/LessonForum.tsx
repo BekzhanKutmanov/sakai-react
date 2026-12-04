@@ -86,12 +86,12 @@ export default function LessonForum({ element, content, fetchPropElement, clearP
             fetchPropElement(element.id);
             setMessage({
                 state: true,
-                value: { severity: 'success', summary: 'Успешно добавлен!', detail: '' }
+                value: { severity: 'success', summary: translations.successAdd, detail: '' }
             });
         } else {
             setMessage({
                 state: true,
-                value: { severity: 'error', summary: 'Ошибка при добавлении!', detail: '' }
+                value: { severity: 'error', summary: translations.addError, detail: '' }
             });
             if (data.response.status) {
                 showError(data.response.status);
@@ -107,12 +107,12 @@ export default function LessonForum({ element, content, fetchPropElement, clearP
             fetchPropElement(element.id);
             setMessage({
                 state: true,
-                value: { severity: 'success', summary: 'Успешно удалено!', detail: '' }
+                value: { severity: 'success', summary: translations.deleteSuccess, detail: '' }
             });
         } else {
             setMessage({
                 state: true,
-                value: { severity: 'error', summary: 'Ошибка при удалении!', detail: '' }
+                value: { severity: 'error', summary: translations.deleteError, detail: '' }
             });
             if (data.response.status) {
                 showError(data.response.status);
@@ -133,7 +133,7 @@ export default function LessonForum({ element, content, fetchPropElement, clearP
             clearValues();
             setMessage({
                 state: true,
-                value: { severity: 'success', summary: 'Успешно изменено!', detail: '' }
+                value: { severity: 'success', summary: translations.updateSuccess, detail: '' }
             });
         } else {
             setSkeleton(false);
@@ -141,7 +141,7 @@ export default function LessonForum({ element, content, fetchPropElement, clearP
             setEditingLesson({ title: '', description: '', url: '' });
             setMessage({
                 state: true,
-                value: { severity: 'error', summary: 'Ошибка при изменении!', detail: '' }
+                value: { severity: 'error', summary: translations.updateError, detail: '' }
             });
             if (data?.response?.status) {
                 showError(data.response.status);
@@ -178,24 +178,29 @@ export default function LessonForum({ element, content, fetchPropElement, clearP
                         </div>
                     </div>
                 ) : (
-                    <div className="w-full flex flex-col justify-center gap-2">
+                    <div className="lv-form">
                         <div>
-                            <InputText
-                                id="title"
-                                type="text"
-                                placeholder={'Название темы для обсуждения'}
-                                className="w-full"
-                                value={forumValue.title}
-                                onChange={(e) => {
-                                    setForumValue((prev) => ({ ...prev, title: e.target.value }));
-                                    setValue('title', e.target.value, { shouldValidate: true });
-                                }}
-                            />
-                            <b style={{ color: 'red', fontSize: '12px' }}>{errors.title?.message}</b>
+                            <span className="p-input-icon-left w-full">
+                                <i className="pi pi-comments" />
+                                <InputText
+                                    id="title"
+                                    type="text"
+                                    placeholder={'Название темы для обсуждения'}
+                                    className="w-full"
+                                    value={forumValue.title}
+                                    onChange={(e) => {
+                                        setForumValue((prev) => ({ ...prev, title: e.target.value }));
+                                        setValue('title', e.target.value, { shouldValidate: true });
+                                    }}
+                                />
+                            </span>
+                            <b className="lv-error">{errors.title?.message}</b>
                         </div>
-                        <div className="w-full flex gap-1 justify-center items-center mt-4 sm:m-0">
-                            <Button label={translations.save} disabled={progressSpinner || !forumValue.title.length || !!errors.title} onClick={() => handleAddForum()} />
-                            {progressSpinner && <ProgressSpinner style={{ width: '15px', height: '15px' }} strokeWidth="8" fill="white" className="!stroke-green-500" animationDuration=".5s" />}
+                        <div className="lv-form-actions">
+                            <div className="lv-form-actions__save">
+                                {progressSpinner && <ProgressSpinner style={{ width: '18px', height: '18px', margin: 0 }} strokeWidth="8" fill="white" className="!stroke-green-500" animationDuration=".5s" />}
+                                <Button label={translations.save} icon="pi pi-check" disabled={progressSpinner || !forumValue.title.length || !!errors.title} onClick={() => handleAddForum()} />
+                            </div>
                         </div>
                     </div>
                 )}
@@ -218,10 +223,10 @@ export default function LessonForum({ element, content, fetchPropElement, clearP
 
     return (
         <div>
-            <FormModal title={'Обновить форум'} fetchValue={() => handleUpdateForum()} clearValues={clearValues} visible={visible} setVisible={setVisisble} start={false} footerValue={{ footerState: true, reject: 'Назад', next: 'Сохранить' }}>
+            <FormModal title={'Обновить форум'} fetchValue={() => handleUpdateForum()} clearValues={clearValues} visible={visible} setVisible={setVisisble} start={false} footerValue={{ footerState: true, reject: translations.back, next: translations.save }}>
                 <div className="flex flex-col gap-1">
                     <div className="w-full flex flex-col">
-                        <span>Позиция шага:</span>
+                        <span>{translations.stepPosition}:</span>
                         <InputText
                             type="number"
                             value={String(editingLesson?.stepPos) || ''}
@@ -241,7 +246,7 @@ export default function LessonForum({ element, content, fetchPropElement, clearP
                     <InputText
                         id="title"
                         type="text"
-                        placeholder={'Название'}
+                        placeholder={translations.title}
                         value={editingLesson.title}
                         onChange={(e) => {
                             setEditingLesson((prev) => ({ ...prev, title: e.target.value }));

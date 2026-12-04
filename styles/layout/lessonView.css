@@ -1,0 +1,914 @@
+/* =====================================================================
+   Lesson View — конструктор урока (course/courseDetail/:id/:lesson_id и /process)
+   Все классы с префиксом lv- , чтобы не задевать глобальные .step/.activeStep,
+   которые используются на студенческих страницах.
+   ===================================================================== */
+
+/* ---------- цвета по типу шага ---------- */
+.lv-type--default { --c: var(--mainColor); }
+.lv-type--document { --c: #3b82f6; }
+.lv-type--video { --c: #ef4444; }
+.lv-type--test { --c: #8b5cf6; }
+.lv-type--practical { --c: #f59e0b; }
+.lv-type--link { --c: #0ea5a4; }
+.lv-type--forum { --c: #22c55e; }
+
+/* ---------- корневой контейнер ---------- */
+.lv-root {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 16px !important;
+}
+
+.lv-root .p-inputtext,
+.lv-root .p-inputtextarea {
+    border-radius: 10px;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.lv-root .p-inputtext:enabled:focus,
+.lv-root .p-inputtextarea:enabled:focus {
+    border-color: var(--mainColor);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--mainColor) 18%, transparent);
+}
+
+.lv-root .p-button {
+    border-radius: 10px;
+}
+
+/* =====================================================================
+   Кнопки. Глобальный .p-button (styles/layout/_button.scss) красит фон в mainColor,
+   поэтому outlined / severity из PrimeReact ломаются (текст сливается с фоном).
+   Здесь цвета задаются явно.
+   ===================================================================== */
+.p-button.lv-btn {
+    border-radius: 10px;
+}
+
+.p-button.lv-btn--soft {
+    background: color-mix(in srgb, var(--mainColor) 10%, #fff) !important;
+    border: 1px solid color-mix(in srgb, var(--mainColor) 28%, #fff) !important;
+    color: var(--mainColor) !important;
+}
+
+.p-button.lv-btn--soft:not(:disabled):hover {
+    background: var(--mainColor) !important;
+    border-color: var(--mainColor) !important;
+    color: #fff !important;
+    opacity: 1;
+}
+
+.p-button.lv-btn--danger {
+    background: #fef2f2 !important;
+    border: 1px solid #fecaca !important;
+    color: #ef4444 !important;
+}
+
+.p-button.lv-btn--danger:not(:disabled):hover {
+    background: #ef4444 !important;
+    border-color: #ef4444 !important;
+    color: #fff !important;
+    opacity: 1;
+}
+
+.p-button.lv-btn--neutral {
+    background: #fff !important;
+    border: 1px solid #e5e7eb !important;
+    color: var(--titleColor) !important;
+}
+
+.p-button.lv-btn--neutral:not(:disabled):hover {
+    border-color: var(--mainColor) !important;
+    color: var(--mainColor) !important;
+    opacity: 1;
+}
+
+.p-button.lv-btn--icon-danger {
+    width: 34px;
+    height: 34px;
+    padding: 0 !important;
+    flex-shrink: 0;
+    border-radius: 50% !important;
+    background: transparent !important;
+    border: none !important;
+    color: #94a3b8 !important;
+}
+
+.p-button.lv-btn--icon-danger:not(:disabled):hover {
+    background: #fef2f2 !important;
+    color: #ef4444 !important;
+    opacity: 1;
+}
+
+/* ---------- шапка темы ---------- */
+.lv-hero {
+    position: relative;
+    overflow: hidden;
+    border-radius: 16px;
+    padding: 22px 24px;
+    color: #fff;
+    background: radial-gradient(120% 160% at 0% 0%, #34379a 0%, var(--titleColor) 55%, #17184a 100%);
+    box-shadow: 0 12px 28px -14px rgba(33, 34, 95, 0.6);
+}
+
+.lv-hero::before,
+.lv-hero::after {
+    content: '';
+    position: absolute;
+    border-radius: 50%;
+    pointer-events: none;
+}
+
+.lv-hero::before {
+    width: 220px;
+    height: 220px;
+    right: -60px;
+    top: -110px;
+    background: radial-gradient(circle, color-mix(in srgb, var(--mainColor) 55%, transparent) 0%, transparent 70%);
+    opacity: 0.55;
+}
+
+.lv-hero::after {
+    width: 160px;
+    height: 160px;
+    left: -50px;
+    bottom: -100px;
+    background: radial-gradient(circle, rgba(255, 255, 255, 0.18) 0%, transparent 70%);
+}
+
+.lv-hero__row {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: 1fr;
+    align-items: center;
+    column-gap: 10px;
+    width: 100%;
+}
+
+.lv-hero__row--with-back {
+    grid-template-columns: 40px 1fr 40px;
+}
+
+.lv-hero__title {
+    margin: 0;
+    color: #fff;
+    text-align: center;
+    font-size: 26px;
+    font-weight: 600;
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+    word-break: break-word;
+}
+
+.lv-hero__back {
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    background: rgba(255, 255, 255, 0.12);
+    color: #fff;
+    cursor: pointer;
+    padding: 0;
+    transition: background 0.15s ease, transform 0.1s ease;
+}
+
+.lv-hero__back:hover {
+    background: rgba(255, 255, 255, 0.24);
+}
+
+.lv-hero__back:active {
+    transform: scale(0.95);
+}
+
+.lv-hero__meta {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    justify-content: center;
+    margin-top: 12px;
+}
+
+.lv-chip-glass {
+    display: inline-flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    line-height: 1.3;
+    color: #fff;
+    background: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    backdrop-filter: blur(4px);
+}
+
+.lv-chip-glass .pi {
+    font-size: 12px;
+    opacity: 0.85;
+}
+
+/* ---------- панель шагов ---------- */
+.lv-steps {
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+    padding: 8px 12px 4px;
+    background: #f7f9fc;
+    border: 1px solid #edf0f5;
+    border-radius: 14px;
+}
+
+.lv-steps__scroller {
+    position: relative;
+    min-width: 0;
+    flex: 0 1 auto;
+}
+
+.lv-steps__track {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding: 6px 4px 10px;
+    scroll-snap-type: x proximity;
+    scrollbar-width: thin;
+    scrollbar-color: #cfd6e0 transparent;
+}
+
+.lv-steps__track::-webkit-scrollbar {
+    height: 6px;
+}
+
+.lv-steps__track::-webkit-scrollbar-thumb {
+    background: #cfd6e0;
+    border-radius: 999px;
+}
+
+.lv-steps__track--fade {
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+}
+
+.lv-steps__actions {
+    flex-shrink: 0;
+    padding: 6px 0 10px;
+}
+
+.lv-step {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+    user-select: none;
+    scroll-snap-align: start;
+    flex-shrink: 0;
+}
+
+.lv-step__label {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1;
+    color: #64748b;
+    transition: color 0.15s ease;
+}
+
+.lv-step__score {
+    font-size: 10px;
+    font-weight: 600;
+    padding: 2px 5px;
+    border-radius: 999px;
+    color: var(--c);
+    background: color-mix(in srgb, var(--c) 14%, #fff);
+}
+
+.lv-step__tile {
+    width: 46px;
+    height: 46px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 12px;
+    font-size: 18px;
+    color: var(--c);
+    background: color-mix(in srgb, var(--c) 11%, #fff);
+    border: 1px solid color-mix(in srgb, var(--c) 22%, #fff);
+    transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease, color 0.18s ease;
+}
+
+.lv-step:hover .lv-step__tile {
+    transform: translateY(-1px);
+    border-color: color-mix(in srgb, var(--c) 45%, #fff);
+}
+
+/* Активный шаг — без заливки и свечения: светлый фон + цветная рамка,
+   чтобы не перетягивать внимание с контента шага */
+.lv-step.is-active .lv-step__tile {
+    background: color-mix(in srgb, var(--c) 16%, #fff);
+    border: 1.5px solid color-mix(in srgb, var(--c) 75%, #fff);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 10%, transparent);
+}
+
+.lv-step.is-active .lv-step__label {
+    color: var(--c);
+    font-weight: 600;
+}
+
+.lv-step.is-active .lv-step__score {
+    color: var(--c);
+    background: color-mix(in srgb, var(--c) 22%, #fff);
+}
+
+.lv-add-tile {
+    width: 46px;
+    height: 46px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 12px;
+    font-size: 18px;
+    color: var(--mainColor);
+    background: #fff;
+    border: 1.5px dashed var(--mainColor);
+    cursor: pointer;
+    transition: background 0.18s ease, color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.lv-add-tile:hover {
+    color: #fff;
+    background: var(--mainColor);
+    border-style: solid;
+    transform: translateY(-2px);
+    box-shadow: 0 8px 18px -8px var(--mainColor);
+}
+
+.lv-add-tile--pulse {
+    animation: lvPulse 2s ease-out infinite;
+}
+
+@keyframes lvPulse {
+    0% {
+        box-shadow: 0 0 0 0 color-mix(in srgb, var(--mainColor) 45%, transparent);
+    }
+    70% {
+        box-shadow: 0 0 0 12px transparent;
+    }
+    100% {
+        box-shadow: 0 0 0 0 transparent;
+    }
+}
+
+/* Иконка шага в списках (факультет — LessonInfoCard, студент — StudentInfoCard).
+   Тот же вид, что и неактивная плитка в конструкторе урока. */
+.lv-step-icon {
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 10px;
+    font-size: 15px;
+    color: var(--c);
+    background: color-mix(in srgb, var(--c) 11%, #fff);
+    border: 1px solid color-mix(in srgb, var(--c) 22%, #fff);
+}
+
+.lv-step-icon--sm {
+    width: 32px;
+    height: 32px;
+    min-width: 32px;
+    font-size: 14px;
+    border-radius: 9px;
+}
+
+/* режим ИИ / генерации из документа */
+.lv-mode {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 6px 2px 8px;
+    min-width: 0;
+}
+
+.lv-mode__head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.lv-mode__close {
+    width: 32px;
+    height: 32px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    border: 1px solid #e2e8f0;
+    background: #fff;
+    color: #64748b;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.lv-mode__close:hover {
+    color: #ef4444;
+    border-color: #fecaca;
+    background: #fef2f2;
+}
+
+.lv-mode__title {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 600;
+    color: var(--titleColor);
+}
+
+.lv-mode__title .pi {
+    color: #8b5cf6;
+    font-size: 18px;
+}
+
+.lv-mode__hint {
+    font-size: 13px;
+    color: #475569;
+}
+
+/* ---------- заголовок активного шага ---------- */
+.lv-element-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid #eef1f5;
+}
+
+.lv-element-head__body {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    min-width: 0;
+}
+
+.lv-element-head__title {
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--titleColor);
+}
+
+.lv-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    color: #475569;
+    background: #f1f5f9;
+    white-space: nowrap;
+}
+
+.lv-pill b {
+    color: var(--titleColor);
+}
+
+/* ---------- футер ---------- */
+.lv-footer {
+    display: flex;
+    justify-content: flex-end;
+    padding-top: 14px;
+    border-top: 1px dashed #e5e9f0;
+}
+
+/* ---------- пустое состояние ---------- */
+.lv-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 28px 16px;
+    text-align: center;
+    color: #64748b;
+    border: 1.5px dashed #e2e8f0;
+    border-radius: 14px;
+    background: #fbfcfe;
+}
+
+.lv-empty .pi {
+    font-size: 28px;
+    color: var(--mainColor);
+    opacity: 0.8;
+}
+
+.lv-empty b {
+    color: var(--titleColor);
+    font-size: 16px;
+}
+
+/* ---------- диалог выбора типа шага ---------- */
+.lv-type-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 4px;
+}
+
+.lv-type-card {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    text-align: left;
+    border-radius: 12px;
+    border: 1px solid #e8ecf2;
+    background: #fff;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 14px;
+    color: var(--titleColor);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+}
+
+.lv-type-card:hover {
+    border-color: var(--c);
+    transform: translateY(-1px);
+    box-shadow: 0 6px 16px -10px var(--c);
+}
+
+.lv-type-card__icon {
+    width: 34px;
+    height: 34px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 10px;
+    color: var(--c);
+    background: color-mix(in srgb, var(--c) 12%, #fff);
+}
+
+.lv-field-label {
+    display: block;
+    font-size: 13px;
+    font-weight: 500;
+    color: #475569;
+    margin-bottom: 4px;
+}
+
+/* =====================================================================
+   Формы внутри шагов (состояние «до загрузки контента»)
+   ===================================================================== */
+.lv-form {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.lv-form__hint {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 6px;
+    font-size: 12px;
+    color: #64748b;
+}
+
+.lv-error {
+    display: block;
+    margin-top: 4px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #ef4444;
+}
+
+.lv-error:empty {
+    display: none;
+}
+
+.lv-file {
+    width: 100%;
+    padding: 12px;
+    font-size: 14px;
+    color: #475569;
+    cursor: pointer;
+    border-radius: 12px;
+    border: 1.5px dashed #cbd5e1;
+    background: #f8fafc;
+    transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.lv-file:hover {
+    border-color: var(--mainColor);
+    background: color-mix(in srgb, var(--mainColor) 5%, #fff);
+}
+
+.lv-file::file-selector-button {
+    margin-right: 12px;
+    padding: 8px 14px;
+    border: none;
+    border-radius: 8px;
+    font-weight: 500;
+    color: #fff;
+    background: var(--mainColor);
+    cursor: pointer;
+    transition: filter 0.15s ease;
+}
+
+.lv-file:hover::file-selector-button {
+    filter: brightness(0.95);
+}
+
+.lv-form-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding-top: 4px;
+}
+
+.lv-form-actions__save {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+}
+
+.lv-form-actions__save .p-button {
+    min-width: 160px;
+    justify-content: center;
+}
+
+.lv-more-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--mainColor);
+    background: transparent;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+
+.lv-more-toggle:hover {
+    background: color-mix(in srgb, var(--mainColor) 10%, transparent);
+}
+
+.lv-more-toggle .pi {
+    font-size: 12px;
+}
+
+.lv-panel {
+    width: 100%;
+    padding: 14px;
+    border-radius: 14px;
+    border: 1px solid #e8ecf2;
+    background: #fbfcfe;
+}
+
+/* =====================================================================
+   Карточка контента (состояние «после загрузки»)
+   ===================================================================== */
+.lv-card {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 18px;
+    border-radius: 16px;
+    background: #fff;
+    border: 1px solid #e8ecf2;
+    box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 8px 24px -16px rgba(16, 24, 40, 0.18);
+}
+
+.lv-card__titles {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.lv-card__title {
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1.35;
+    color: var(--titleColor);
+    word-break: break-word;
+}
+
+.lv-card__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+
+.lv-card__meta .lv-pill .pi {
+    font-size: 11px;
+    color: var(--mainColor);
+}
+
+.lv-score {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #b45309;
+    background: #fef3c7;
+    white-space: nowrap;
+}
+
+.lv-card__text {
+    font-size: 15px;
+    color: #334155;
+    word-break: break-word;
+}
+
+.lv-card__link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 100%;
+    padding: 8px 12px;
+    border-radius: 10px;
+    font-size: 14px;
+    color: var(--c, var(--mainColor));
+    background: color-mix(in srgb, var(--c, var(--mainColor)) 8%, #fff);
+    word-break: break-all;
+    transition: background 0.15s ease;
+}
+
+.lv-card__link:hover {
+    background: color-mix(in srgb, var(--c, var(--mainColor)) 14%, #fff);
+}
+
+.lv-answers {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.lv-answer {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 9px 12px;
+    border-radius: 10px;
+    font-size: 14px;
+    color: #334155;
+    background: #f8fafc;
+    border: 1px solid #eef1f5;
+}
+
+.lv-answer .pi {
+    margin-top: 2px;
+    color: #94a3b8;
+}
+
+.lv-answer.is-correct {
+    color: #166534;
+    background: #f0fdf4;
+    border-color: #bbf7d0;
+}
+
+.lv-answer.is-correct .pi {
+    color: #22c55e;
+}
+
+.lv-card__footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-top: 12px;
+    border-top: 1px solid #f1f4f8;
+}
+
+.lv-card__footer-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.lv-card__footer-group--end {
+    margin-left: auto;
+}
+
+/* =====================================================================
+   Мобильная версия
+   ===================================================================== */
+@media screen and (max-width: 640px) {
+    .lv-root {
+        gap: 12px;
+        padding: 10px !important;
+    }
+
+    .lv-hero {
+        padding: 14px 12px;
+        border-radius: 14px;
+    }
+
+    .lv-hero__title {
+        font-size: 20px;
+    }
+
+    .lv-hero__meta {
+        margin-top: 10px;
+    }
+
+    .lv-steps {
+        gap: 6px;
+        padding: 6px 8px 2px;
+        border-radius: 12px;
+    }
+
+    .lv-steps__track {
+        gap: 6px;
+    }
+
+    .lv-step__tile,
+    .lv-add-tile {
+        width: 40px;
+        height: 40px;
+        border-radius: 10px;
+        font-size: 16px;
+    }
+
+    .lv-step-icon {
+        width: 32px;
+        height: 32px;
+        min-width: 32px;
+        font-size: 14px;
+    }
+
+    .lv-element-head {
+        padding-bottom: 10px;
+    }
+
+    .lv-element-head__title {
+        font-size: 16px;
+    }
+
+    .lv-type-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .lv-form-actions {
+        flex-direction: column-reverse;
+        align-items: stretch;
+    }
+
+    .lv-form-actions__save {
+        margin-left: 0;
+        justify-content: center;
+    }
+
+    .lv-form-actions__save .p-button {
+        flex: 1;
+    }
+
+    .lv-more-toggle {
+        align-self: flex-start;
+    }
+
+    .lv-card {
+        padding: 14px;
+        gap: 12px;
+        border-radius: 14px;
+    }
+
+    .lv-card__title {
+        font-size: 16px;
+    }
+
+    .lv-card__text {
+        font-size: 14px;
+    }
+
+    .lv-footer .p-button {
+        width: 100%;
+        justify-content: center;
+    }
+}

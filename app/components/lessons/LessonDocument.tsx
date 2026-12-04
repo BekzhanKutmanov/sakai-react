@@ -254,11 +254,12 @@ export default function LessonDocument({ element, content, fetchPropElement, cle
                         </div>
                     </div>
                 ) : (
-                    <div className="w-full flex flex-col justify-center gap-2">
+                    <div className="lv-form">
+                        <div>
                         <input
                             type="file"
                             accept="application/pdf"
-                            className="border rounded p-1"
+                            className="lv-file"
                             onChange={(e) => {
                                 const file = e.target.files?.[0];
                                 if (file) {
@@ -278,6 +279,11 @@ export default function LessonDocument({ element, content, fetchPropElement, cle
                                 }
                             }}
                         />
+                        <span className="lv-form__hint">
+                            <i className="pi pi-file-pdf text-red-500"></i>
+                            PDF · {translations.maxFileSize10mb}
+                        </span>
+                        </div>
 
                         <div className="w-full">
                             <InputText
@@ -291,26 +297,25 @@ export default function LessonDocument({ element, content, fetchPropElement, cle
                                     setValue('title', e.target.value, { shouldValidate: true });
                                 }}
                             />
-                            <b style={{ color: 'red', fontSize: '12px' }}>{errors.title?.message}</b>
+                            <b className="lv-error">{errors.title?.message}</b>
                         </div>
                         {additional.doc && <InputText placeholder={translations.description} value={docValue.description} onChange={(e) => setDocValue((prev) => ({ ...prev, description: e.target.value }))} className="w-full" />}
 
-                        <div className="flex relative">
-                            {/* <Button disabled={!!errors.title || !docValue.file} label="Сохранить" onClick={handleAddDoc} /> */}
-                            <div className="absolute">
-                                <span className="cursor-pointer ml-1 text-[13px] sm:text-sm text-[var(--mainColor)]" onClick={() => setAdditional((prev) => ({ ...prev, doc: !prev.doc }))}>
-                                    {translations.addAdditionally} {additional.doc ? '-' : '+'}
-                                </span>
-                            </div>
-                            <div className="w-full flex gap-1 justify-center items-center mt-4 sm:m-0">
+                        <div className="lv-form-actions">
+                            <button type="button" className="lv-more-toggle" onClick={() => setAdditional((prev) => ({ ...prev, doc: !prev.doc }))}>
+                                <i className={`pi ${additional.doc ? 'pi-minus' : 'pi-plus'}`}></i>
+                                {translations.addAdditionally}
+                            </button>
+                            <div className="lv-form-actions__save">
+                                {progressSpinner && <ProgressSpinner style={{ width: '18px', height: '18px', margin: 0 }} strokeWidth="8" fill="white" className="!stroke-green-500" animationDuration=".5s" />}
                                 <Button
                                     label={translations.save}
+                                    icon="pi pi-check"
                                     disabled={progressSpinner || !docValue.title.length || !!errors.title || !docValue.file}
                                     onClick={() => {
                                         handleAddDoc();
                                     }}
                                 />
-                                {progressSpinner && <ProgressSpinner style={{ width: '15px', height: '15px' }} strokeWidth="8" fill="white" className="!stroke-green-500" animationDuration=".5s" />}
                             </div>
                         </div>
                     </div>
@@ -367,7 +372,7 @@ export default function LessonDocument({ element, content, fetchPropElement, cle
                         <input
                             type="file"
                             accept="application/pdf"
-                            className="border rounded p-1 w-full"
+                            className="lv-file"
                             onChange={(e) => {
                                 const file = e.target.files?.[0];
                                 if (file) {

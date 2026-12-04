@@ -211,7 +211,6 @@ export default function LessonVideo({ element, content, fetchPropElement, clearP
         const steps: { id: number; step: number | null }[] = [{ id: element?.id, step: editingLesson?.stepPos || 0 }];
         const secuence = await stepSequenceUpdate(video?.lesson_id ? Number(video?.lesson_id) : null, steps);
 
-        console.warn(secuence);
         if (data?.success && secuence.success) {
             fetchPropElement(element.id);
             clearValues();
@@ -243,10 +242,10 @@ export default function LessonVideo({ element, content, fetchPropElement, clearP
         return (
             <div className="py-1 sm:py-3 flex flex-col items-center gap-3">
                 {!contentShow ? (
-                    <div className="w-full flex flex-col items-center gap-1">
-                        <div className="w-full flex items-center justify-center flex-col sm:flex-row gap-2">
-                            <div className="w-full flex justify-center">
-                                <div className="w-full flex flex-col items-center">
+                    <div className="lv-form">
+                        <div className="w-full">
+                            <div className="w-full">
+                                <div className="w-full flex flex-col">
                                     <InputText
                                         id="usefulLink"
                                         type="url"
@@ -259,9 +258,9 @@ export default function LessonVideo({ element, content, fetchPropElement, clearP
                                         }}
                                     />
                                     {errors.usefulLink?.message ? (
-                                        <b style={{ color: 'red', fontSize: '12px' }}>{errors.usefulLink?.message}</b>
+                                        <b className="lv-error">{errors.usefulLink?.message}</b>
                                     ) : (
-                                        <span className="w-full flex items-center gap-1 text-[12px] text-gray-500 mt-1">
+                                        <span className="lv-form__hint">
                                             <i className="pi pi-youtube text-red-500 text-[13px]"></i>
                                             {translations.videoLinkHint}
                                         </span>
@@ -269,7 +268,7 @@ export default function LessonVideo({ element, content, fetchPropElement, clearP
                                 </div>
                             </div>
                         </div>
-                        <div className="w-full flex flex-col justify-center gap-2">
+                        <div className="w-full flex flex-col justify-center gap-3">
                             <div>
                                 <InputText
                                     id="title"
@@ -282,14 +281,14 @@ export default function LessonVideo({ element, content, fetchPropElement, clearP
                                         setValue('title', e.target.value, { shouldValidate: true });
                                     }}
                                 />
-                                <b style={{ color: 'red', fontSize: '12px' }}>{errors.title?.message}</b>
+                                <b className="lv-error">{errors.title?.message}</b>
                             </div>
                             {additional.video && (
-                                <div className="flex flex-col gap-2">
+                                <div className="flex flex-col gap-3">
                                     <InputText placeholder={translations.description} value={videoValue.description} onChange={(e) => setVideoValue((prev) => ({ ...prev, description: e.target.value }))} className="w-full" />
 
                                     {/* cover (превью) */}
-                                    <div className="w-full flex flex-col sm:flex-row gap-3 items-center sm:items-stretch p-3 rounded-xl border border-dashed border-gray-300 bg-white/60">
+                                    <div className="w-full flex flex-col sm:flex-row gap-3 items-center sm:items-stretch p-3 rounded-xl border border-dashed border-gray-300 bg-[#f8fafc]">
                                         <div className="relative w-full max-w-[260px] aspect-video rounded-lg overflow-hidden bg-gray-100 flex justify-center items-center shrink-0">
                                             {imageState ? (
                                                 <img className="w-full h-full object-cover" src={imageState} alt={translations.videoCover} />
@@ -308,7 +307,7 @@ export default function LessonVideo({ element, content, fetchPropElement, clearP
                                                     ref={fileUploadRef}
                                                     mode="basic"
                                                     chooseLabel={imageState ? translations.videoCoverChange : translations.videoCoverChoose}
-                                                    chooseOptions={{ icon: 'pi pi-upload', className: 'p-button-sm p-button-outlined' }}
+                                                    chooseOptions={{ icon: 'pi pi-upload', className: 'p-button-sm lv-btn lv-btn--soft' }}
                                                     style={{ fontSize: '12px' }}
                                                     customUpload
                                                     name="demo[]"
@@ -323,16 +322,14 @@ export default function LessonVideo({ element, content, fetchPropElement, clearP
                                 </div>
                             )}
 
-                            <div className="flex relative">
-                                {/* <Button disabled={!!errors.title || !docValue.file} label="Добавить" onClick={handleAddDoc} /> */}
-                                <div className="absolute">
-                                    <span className="cursor-pointer ml-1 text-[13px] sm:text-sm text-[var(--mainColor)]" onClick={() => setAdditional((prev) => ({ ...prev, video: !prev.video }))}>
-                                        {translations.addAdditionally} {additional.video ? '-' : '+'}
-                                    </span>
-                                </div>
-                                <div className="w-full flex gap-1 justify-center items-center mt-4 sm:m-0">
-                                    <Button label={translations.save} disabled={progressSpinner || !videoValue.title.length || !videoValue.video_link?.length || !!errors.title || !!errors.usefulLink} onClick={() => handleAddVideo()} />
-                                    {progressSpinner && <ProgressSpinner style={{ width: '15px', height: '15px' }} strokeWidth="8" fill="white" className="!stroke-green-500" animationDuration=".5s" />}
+                            <div className="lv-form-actions">
+                                <button type="button" className="lv-more-toggle" onClick={() => setAdditional((prev) => ({ ...prev, video: !prev.video }))}>
+                                    <i className={`pi ${additional.video ? 'pi-minus' : 'pi-plus'}`}></i>
+                                    {translations.addAdditionally}
+                                </button>
+                                <div className="lv-form-actions__save">
+                                    {progressSpinner && <ProgressSpinner style={{ width: '18px', height: '18px', margin: 0 }} strokeWidth="8" fill="white" className="!stroke-green-500" animationDuration=".5s" />}
+                                    <Button label={translations.save} icon="pi pi-check" disabled={progressSpinner || !videoValue.title.length || !videoValue.video_link?.length || !!errors.title || !!errors.usefulLink} onClick={() => handleAddVideo()} />
                                 </div>
                             </div>
                         </div>
@@ -388,7 +385,7 @@ export default function LessonVideo({ element, content, fetchPropElement, clearP
                                     <div className="w-full flex flex-col justify-center items-center">
                                         <div className={`w-full flex justify-between items-center mb-2 ${isShorts ? 'max-w-[360px]' : 'max-w-[900px]'}`}>
                                             <b className="text-[15px] sm:text-[17px] truncate pr-2">{video?.title}</b>
-                                            <Button icon="pi pi-times" rounded text severity="secondary" aria-label="close" onClick={() => setVideoCall(false)} />
+                                            <Button icon="pi pi-times" aria-label="close" onClick={() => setVideoCall(false)} className="lv-btn lv-btn--neutral" />
                                         </div>
                                         {/* Shorts — вертикальный 9:16, обычное видео — 16:9 */}
                                         <div className={`w-full overflow-hidden rounded-2xl shadow-lg bg-black ${isShorts ? 'max-w-[360px] aspect-[9/16] max-h-[75vh]' : 'max-w-[900px] aspect-video'}`}>
