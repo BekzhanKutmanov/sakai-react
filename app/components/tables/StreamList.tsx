@@ -258,7 +258,7 @@ const StreamList = React.memo(function StreamList({
         toggleSkeleton();
         if (courseValue?.id && eduYearSelected) {
             handleFetchStreams(null, eduYearSelected.id);
-        }
+        }2
     }, [courseValue, eduYearSelected]);
 
     useEffect(() => {
